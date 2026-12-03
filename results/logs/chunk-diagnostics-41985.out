@@ -1,0 +1,39 @@
+Commit: 543da74e747b7a15f7db581956c3c9eaed6e191f
+Node: fortran
+Warming up configurations...
+Chunk=2, repetition=1, active_fraction=0.9895, imbalance=1.3867
+Chunk=10, repetition=1, active_fraction=0.9414, imbalance=1.3333
+Chunk=18, repetition=1, active_fraction=0.9023, imbalance=1.4400
+Chunk=5, repetition=1, active_fraction=0.9502, imbalance=1.2000
+Chunk=75, repetition=1, active_fraction=0.8057, imbalance=1.0000
+Chunk=1, repetition=1, active_fraction=0.9927, imbalance=1.4000
+Chunk=19, repetition=1, active_fraction=0.8988, imbalance=1.5200
+Chunk=10, repetition=2, active_fraction=0.9342, imbalance=1.3333
+Chunk=75, repetition=2, active_fraction=0.7707, imbalance=1.0000
+Chunk=5, repetition=2, active_fraction=0.9825, imbalance=1.5333
+Chunk=18, repetition=2, active_fraction=0.8922, imbalance=1.4400
+Chunk=1, repetition=2, active_fraction=0.9949, imbalance=1.4533
+Chunk=19, repetition=2, active_fraction=0.8200, imbalance=1.5200
+Chunk=2, repetition=2, active_fraction=0.9895, imbalance=1.3867
+Chunk=10, repetition=3, active_fraction=0.9639, imbalance=1.3333
+Chunk=5, repetition=3, active_fraction=0.9776, imbalance=1.4000
+Chunk=18, repetition=3, active_fraction=0.8846, imbalance=1.4400
+Chunk=2, repetition=3, active_fraction=0.9872, imbalance=1.3600
+Chunk=19, repetition=3, active_fraction=0.8222, imbalance=1.5200
+Chunk=75, repetition=3, active_fraction=0.8210, imbalance=1.0000
+Chunk=1, repetition=3, active_fraction=0.9944, imbalance=1.2000
+Chunk=5, repetition=4, active_fraction=0.9696, imbalance=1.3333
+Chunk=19, repetition=4, active_fraction=0.9083, imbalance=1.2667
+Chunk=1, repetition=4, active_fraction=0.9937, imbalance=1.4267
+Chunk=10, repetition=4, active_fraction=0.9467, imbalance=1.3333
+Chunk=75, repetition=4, active_fraction=0.7687, imbalance=1.0000
+Chunk=2, repetition=4, active_fraction=0.9858, imbalance=1.2800
+Chunk=18, repetition=4, active_fraction=0.9103, imbalance=1.4400
+Chunk=75, repetition=5, active_fraction=0.7920, imbalance=1.0000
+Chunk=10, repetition=5, active_fraction=0.9576, imbalance=1.2000
+Chunk=19, repetition=5, active_fraction=0.8883, imbalance=1.3467
+Chunk=2, repetition=5, active_fraction=0.9909, imbalance=1.1733
+Chunk=1, repetition=5, active_fraction=0.9929, imbalance=1.3867
+Chunk=5, repetition=5, active_fraction=0.9691, imbalance=1.3333
+Chunk=18, repetition=5, active_fraction=0.9035, imbalance=1.4400
+Worker diagnostics completed.
