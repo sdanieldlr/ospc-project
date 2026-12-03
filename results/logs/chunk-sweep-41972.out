@@ -1,0 +1,73 @@
+Computing sequential reference...
+Warming up configurations...
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=2, rep=1, time=42.033s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=10, rep=1, time=44.230s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=18, rep=1, time=43.876s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=5, rep=1, time=37.912s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=75, rep=1, time=45.660s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=1, rep=1, time=49.571s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=19, rep=1, time=45.370s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=10, rep=2, time=39.336s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=75, rep=2, time=50.609s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=5, rep=2, time=44.971s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=18, rep=2, time=40.844s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=1, rep=2, time=41.418s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=19, rep=2, time=39.510s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=2, rep=2, time=40.182s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=10, rep=3, time=38.766s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=5, rep=3, time=38.782s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=18, rep=3, time=45.999s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=2, rep=3, time=41.487s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=19, rep=3, time=48.954s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=75, rep=3, time=47.330s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=1, rep=3, time=37.849s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=5, rep=4, time=40.970s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=19, rep=4, time=39.760s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=1, rep=4, time=48.817s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=10, rep=4, time=47.560s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=75, rep=4, time=55.989s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=2, rep=4, time=44.380s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=18, rep=4, time=46.452s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=75, rep=5, time=53.746s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=10, rep=5, time=42.781s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=19, rep=5, time=41.846s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=2, rep=5, time=40.998s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=1, rep=5, time=46.394s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=5, rep=5, time=40.925s
+saved /home/pc06/ospc-project/results/csv/chunk_sweep_41972.csv
+Chunk=18, rep=5, time=44.743s
+Chunk-size sweep completed.
