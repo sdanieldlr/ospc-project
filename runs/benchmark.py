@@ -135,10 +135,74 @@ def benchmark(mode, args, run):
     return rows
 
 
-def save_csv(path, rows):
+POOL_PROBE_SLEEP = 0.05  # seconds each probe task sleeps, so every worker really starts (subtracted below)
+
+
+def _probe(seconds):
+    time.sleep(seconds)
+
+
+def run_info():
+    """Where and when a row was measured."""
+    return {"node": socket.gethostname(), "slurm_job_id": os.environ.get("SLURM_JOB_ID", ""),
+            "date": datetime.now().isoformat(timespec="seconds"), "load1": os.getloadavg()[0]}
+
+
+def overhead_pool(args):
+    """Time the start-up and the shutdown of a process pool, with no simulation work.
+
+    startup  = create the pool and get one probe task done by every worker (minus the probe sleep)
+    shutdown = leave the `with` block (pool.shutdown(wait=True))
+    """
+    from concurrent.futures import ProcessPoolExecutor
+
+    rows = []
+    for workers in sorted(set(args.workers)):
+        for rep in range(1, args.reps + 1):
+            info = run_info()
+            start = time.perf_counter()
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                list(pool.map(_probe, [POOL_PROBE_SLEEP] * workers))
+                ready = time.perf_counter()
+            end = time.perf_counter()
+            startup = max(ready - start - POOL_PROBE_SLEEP, 0.0)
+            rows.append({"workers": workers, "repetition": rep, "startup_seconds": round(startup, 6),
+                         "shutdown_seconds": round(end - ready, 6), **info})
+            print(f"[overhead pool] workers={workers:>3} rep={rep}/{args.reps} "
+                  f"startup={startup:.3f}s shutdown={end - ready:.3f}s")
+    return rows
+
+
+def overhead_datagen(args):
+    """Time the generation of the call data on its own (what each worker does before simulating).
+
+    Times `--datagen-sample` replications and scales up, because generating all of them can take minutes.
+    """
+    from src.data_gen import generate_call_data
+
+    sample = min(args.datagen_sample, args.replications)
+    seeds = [int(c.generate_state(1)[0]) for c in SeedSequence(args.seed).spawn(sample)]
+    rows = []
+    for rep in range(1, args.reps + 1):
+        info = run_info()
+        start = time.perf_counter()
+        for s in seeds:
+            generate_call_data(args.calls, args.arrival_rate, args.service_time, seed=s)
+        elapsed = time.perf_counter() - start
+        per_rep = elapsed / sample
+        rows.append({"n_calls_per_replication": args.calls, "sample_replications": sample, "repetition": rep,
+                     "seconds": round(elapsed, 6), "seconds_per_replication": round(per_rep, 6),
+                     "n_replications": args.replications,
+                     "estimated_total_seconds": round(per_rep * args.replications, 3), **info})
+        print(f"[overhead datagen] rep={rep}/{args.reps} {per_rep:.3f}s per replication "
+              f"-> about {per_rep * args.replications:.1f}s for {args.replications} replications")
+    return rows
+
+
+def save_csv(path, rows, columns=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=columns or COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
     print(f"saved {path}")
@@ -147,7 +211,10 @@ def save_csv(path, rows):
 def main():
     parser = argparse.ArgumentParser(description="Scaling benchmark for the call-centre simulation")
     parser.add_argument("--version", choices=list(VERSIONS), default="pool")
-    parser.add_argument("--mode", choices=["strong", "weak", "both"], default="strong")
+    parser.add_argument("--mode", choices=["strong", "weak", "both", "overhead"], default="strong",
+                        help="overhead: time pool start-up/shutdown and data generation on their own")
+    parser.add_argument("--datagen-sample", type=int, default=10,
+                        help="overhead mode: replications whose data generation is timed (then scaled up)")
     parser.add_argument("--workers", type=int, nargs="+", default=[1, 2, 4, 8])
     parser.add_argument("--replications", type=int, default=64, help="strong scaling: total replications")
     parser.add_argument("--replications-per-worker", type=int, default=8, help="weak scaling: replications per worker")
@@ -163,11 +230,22 @@ def main():
     parser.add_argument("--tag", default="", help="optional suffix for the output file, e.g. cluster")
     args = parser.parse_args()
 
-    run = load_version(args.version)
     suffix = f"_{args.tag}" if args.tag else ""
     job_id = os.environ.get("SLURM_JOB_ID")
     if job_id:
         suffix += f"_{job_id}"
+
+    if args.mode == "overhead":
+        pool_cols = ["workers", "repetition", "startup_seconds", "shutdown_seconds",
+                     "node", "slurm_job_id", "date", "load1"]
+        gen_cols = ["n_calls_per_replication", "sample_replications", "repetition", "seconds",
+                    "seconds_per_replication", "n_replications", "estimated_total_seconds",
+                    "node", "slurm_job_id", "date", "load1"]
+        save_csv(CSV_DIR / f"overhead_pool{suffix}.csv", overhead_pool(args), pool_cols)
+        save_csv(CSV_DIR / f"overhead_datagen{suffix}.csv", overhead_datagen(args), gen_cols)
+        return
+
+    run = load_version(args.version)
 
     for mode in (["strong", "weak"] if args.mode == "both" else [args.mode]):
         rows = benchmark(mode, args, run)
