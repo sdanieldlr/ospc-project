@@ -37,11 +37,17 @@ def run_parallel(
     workers=1,
     seed=42,
     target_wait=30,
+    chunksize=None,
 ):
     """Run identical simulation work with different worker counts."""
 
     if n_replications < 1 or n_calls < 1 or workers < 1:
         raise ValueError("Replications, calls and workers must be positive")
+
+    if chunksize is None:
+        chunksize = max(1, n_replications // (workers * 4))
+    elif isinstance(chunksize, bool) or not isinstance(chunksize, int) or chunksize < 1:
+        raise ValueError("chunksize must be a positive integer")
 
     # Seeds are independent of how many workers we use.
     child_seeds = SeedSequence(seed).spawn(n_replications)
@@ -61,7 +67,7 @@ def run_parallel(
     with ProcessPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(
             _simulate_one, tasks,
-            chunksize=max(1, n_replications // (workers * 4)),
+            chunksize=chunksize,
         ))
 
     total_calls = sum(result[0] for result in results)
@@ -93,6 +99,9 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--target-wait", type=float, default=30)
 
+    parser.add_argument("--chunksize", type=int, default=None,
+                        help="Replications per process-pool chunk")
+
     args = parser.parse_args()
 
     result = run_parallel(
@@ -104,6 +113,7 @@ if __name__ == "__main__":
         workers=args.workers,
         seed=args.seed,
         target_wait=args.target_wait,
+        chunksize=args.chunksize,
     )
 
     print(json.dumps(result, indent=2))
