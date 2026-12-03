@@ -23,7 +23,7 @@ except ImportError as exc:  # pragma: no cover - depends on the build step
         "Cython kernel not built. Run: python setup.py build_ext --inplace"
     ) from exc
 
-
+# one replication run inside a worker
 def _simulate_one(args):
     """Run one replication; returns (n_calls, answered, total_wait_sec)."""
     seed, n_calls, arrival_rate, service_time, n_agents, target_wait, release_gil = args
@@ -37,7 +37,7 @@ def _simulate_one(args):
     answered, total_wait = kernel(arrivals, services, n_agents, float(target_wait))
     return n_calls, answered, total_wait
 
-
+# the main function
 def run_cython(
     n_replications=20,
     n_calls=1000,
@@ -89,7 +89,8 @@ def run_cython(
         "average_wait_sec": total_wait / total_calls,
     }
 
-
+# the command line that lets us run the main function
+# ex: python -m src.parallel_cython --workers 4 --replications 20 --calls 1000 --agents 9 --seed 42
 if __name__ == "__main__":
     import argparse
     import json
