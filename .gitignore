@@ -4,3 +4,10 @@ __pycache__/
 .pytest_cache/
 results/csv/calls.csv
 
+
+# Cython build outputs
+build/
+src/*.c
+src/*.so
+src/*.pyd
+src/*.html
