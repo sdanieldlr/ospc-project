@@ -1,116 +1,338 @@
-Call-Center Staffing Simulation
-Project overview
-This project simulates a multi-agent call centre and evaluates parallel computing approaches for running large numbers of independent simulation replications. The operational question is:
-How many call-centre agents are needed per shift to answer at least 80% of calls within 30 seconds, using the fewest agents possible?
+# Call-Centre Staffing Simulation
 
-The model uses synthetic call arrivals and service times so that the simulation can be reproduced with fixed random seeds. The repository currently includes a sequential reference implementation, a process-pool implementation, a NumPy-batched implementation, correctness tests, and strong- and weak-scaling benchmark results.
-Model and assumptions
-The current generator and simulation implement a constant-rate, multi-server queue with the following assumptions:
-- Call arrivals: inter-arrival times are exponentially distributed. This produces a Poisson arrival process with a constant arrival rate.
-- Service times: service durations are exponentially distributed with a configurable mean.
-- Queue discipline: calls are processed in first-in, first-out (FIFO) arrival order.
-- Agents: all agents are treated as identical servers. An arriving call starts service immediately when an agent is free; otherwise it waits for the earliest available agent.
-- Service-level target: a call is counted as answered within the target when its waiting time is less than or equal to 30 seconds (or another configured threshold).
-The default benchmark parameters are 2 calls per minute, a mean service time of 180 seconds, 9 agents, and a 30-second waiting-time target. The current benchmark experiments hold the staffing level at 9 agents so that the parallel implementations can be compared under the same workload.
+**Group 4:** Leyre Agudo, Sergio de los Reyes, Nadia Gherab, David Villegas, Harutyun Yeranyan, and Jason Zhao.
 
-The current repository snapshot does not yet implement hourly-varying arrival rates, customer abandonment, or agent breaks and shift changes.
-Repository structure
-.
+**Research question:** How many call-centre agents per shift are needed to answer at least 80% of calls within 30 seconds, using the fewest agents possible?
+
+## Project overview
+
+This project models a multi-agent call centre as an M/M/c queue and compares a sequential reference implementation with three parallel approaches: a process pool, NumPy-batched simulation, and a Cython simulation kernel. Each parallel run consists of independent replications; calls within an individual replication remain sequential because each event depends on earlier agent availability.
+
+The model uses synthetic arrivals and service times, making experiments reproducible with fixed random seeds. The benchmark runner checks parallel results against a sequential reference and records timing, workload, service-level, machine, Slurm-job, and load information.
+
+## Model and assumptions
+
+| Parameter | Default |
+|---|---:|
+| Arrival rate | 2 calls/minute |
+| Mean service time | 180 seconds |
+| Agents in the benchmark workload | 9 |
+| Waiting-time target | 30 seconds |
+| Required service level | At least 80% |
+
+- **Arrivals:** exponentially distributed inter-arrival times, forming a constant-rate Poisson process.
+- **Service:** exponentially distributed service durations with a configurable mean.
+- **Queue discipline:** first-in, first-out (FIFO).
+- **Agents:** identical servers; a call starts immediately if an agent is free and otherwise waits for the earliest available agent.
+- **Randomness:** independent replications use deterministic child seeds generated with NumPy `SeedSequence.spawn`.
+
+The current model assumes a constant arrival rate. It does **not** implement hour-by-hour arrival profiles, customer abandonment, agent breaks, or shift changes. The model therefore evaluates the stated M/M/c assumptions; it does not yet produce a complete intraday staffing schedule for a real call centre.
+
+## Implementations
+
+| Version | Main files | Approach |
+|---|---|---|
+| Sequential reference | `src/baseline.py`, `src/sim_core.py` | Event-by-event simulation; correctness reference |
+| Process pool | `src/parallel_pool.py` | Independent replications distributed with `ProcessPoolExecutor` |
+| NumPy | `src/parallel_numpy.py` | Vectorised batches across independent replications; batches can be distributed with `ThreadPoolExecutor` |
+| Cython | `src/parallel_cython.py`, `src/sim_cython.pyx` | Compiled event-simulation kernel; the benchmark uses the configured default backend |
+
+## Repository structure
+
+```text
+ospc-project/
 ├── README.md
+├── AI_USE.md
 ├── requirements.txt
-├── run_scaling.sbatch
+├── setup.py
+├── analysis/
+│   └── make_figures.py
+├── jobs/
+│   ├── benchmark.sbatch
+│   └── smoke.sbatch
+├── report/
+│   └── sections/
 ├── runs/
-│   └── benchmark.py
+│   ├── benchmark.py
+│   └── erlang_validation.py
 ├── src/
+│   ├── __init__.py
 │   ├── baseline.py
 │   ├── data_gen.py
 │   ├── metrics.py
-│   ├── parallel_numpy.py
 │   ├── parallel_pool.py
-│   └── sim_core.py
+│   ├── parallel_numpy.py
+│   ├── parallel_cython.py
+│   ├── sim_core.py
+│   └── sim_cython.pyx
 ├── tests/
-│   └── test_correctness.py
+│   ├── test_correctness.py
+│   ├── test_cython.py
+│   ├── test_leyre_equivalence.py
+│   └── test_metrics.py
 └── results/
     ├── csv/
     ├── logs/
     └── plots/
-Main modules
-File	Purpose
-src/data_gen.py	Generates reproducible synthetic arrival and service-time data and can save it as CSV.
-src/sim_core.py	Implements the event-by-event call-centre simulation, per-call records, service-level summary, and a search for the minimum agent count on a supplied call dataset.
-src/baseline.py	Runs the sequential simulation and the minimum-agent search.
-src/parallel_pool.py	Distributes independent simulation replications across worker processes using ProcessPoolExecutor.
-src/parallel_numpy.py	Processes batches of independent replications using NumPy arrays; batches can be distributed across threads.
-runs/benchmark.py	Measures runtime and computes strong- and weak-scaling statistics for the process-pool implementation.
-tests/test_correctness.py	Checks data generation, the sequential simulation, parallel equivalence, and worker-count invariance.
-run_scaling.sbatch	Submits the strong- and weak-scaling benchmark jobs to the cluster using Slurm.
+```
 
+`results/chunk_sweep.sbatch` is also present in the repository as a separate helper for the chunk-size experiment. Check its environment activation path and its owner's latest changes before using it.
 
-Parallel approaches
-1. Sequential reference
-The sequential simulation processes calls in arrival order. A min-heap stores the time at which each agent becomes available, allowing the simulation to select the next available agent efficiently. This implementation provides the reference behaviour used in correctness comparisons.
-2. Process pool
-The process-pool implementation assigns independent simulation replications to separate worker processes. Since replications do not depend on one another, they can be executed concurrently. NumPy's SeedSequence.spawn creates a deterministic child seed for each replication, so changing the number of workers does not change the random stream assigned to a replication.
-3. NumPy batching
-The NumPy implementation stores the state of multiple independent replications in arrays. At each call index, it updates the corresponding calls across the batch together. Events within any individual replication remain sequential because the next event depends on the agents' previous availability. A ThreadPoolExecutor can distribute batches across threads.
-Installation and execution
-Run commands from the repository root (the directory containing src/ and runs/).
-Install dependencies
+## Cluster setup (IE University)
+
+Run the following commands in a Linux terminal on the IE HPC cluster, from the directory in which you want to keep the repository. The reusable Slurm scripts expect a virtual environment at `~/venv`.
+
+```bash
+git clone https://github.com/sdanieldlr/ospc-project.git
+cd ospc-project
+python3 -m venv ~/venv
+source ~/venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-Generate sample data
-python -m src.data_gen
-This creates results/csv/calls.csv using the sample settings in src/data_gen.py.
-Run the sequential baseline
-python -m src.baseline
-The baseline prints the results for its configured staffing level and searches the supplied sample dataset for the smallest agent count that reaches the configured service-level target.
-Run correctness tests
+mkdir -p results/logs results/csv results/plots
+```
+
+The Cython extension must be built on the target Linux environment before running Cython tests or benchmarks. A working C/C++ compiler toolchain is required:
+
+```bash
+gcc --version
+python setup.py build_ext --inplace
+```
+
+If the repository is already cloned, update it with `git pull --ff-only origin main` from the `main` branch rather than cloning it again.
+
+## Smoke test and correctness
+
+Submit the short cluster integration test from the project root:
+
+```bash
+sbatch jobs/smoke.sbatch
+```
+
+The script requests the CPU partition, 64 CPUs, 8 GB of memory, and a five-minute time limit. It builds the Cython extension, runs the complete test suite, and runs small process-pool, NumPy, and Cython benchmark cases. It exits unsuccessfully if the test suite or any benchmark command fails, or if its measured elapsed time reaches five minutes.
+
+The `results/logs/` directory must exist **before** `sbatch` is submitted because Slurm opens its output file before the job script begins. The setup commands above create it. The smoke-test log is named `results/logs/ospc-smoke-<job-id>.out`.
+
+Run tests manually after activating the environment:
+
+```bash
+source ~/venv/bin/activate
 python -m pytest -q
-Run a local scaling benchmark
-python runs/benchmark.py --mode both --workers 1 2 4 8 --replications 64 --replications-per-worker 8 --calls 20000 --reps 5
-The benchmark writes raw and summary CSV files under results/csv/ and scaling plots under results/plots/. Use a distinct --tag value to avoid overwriting a previous experiment's output files.
-Correctness and reproducibility
-The tests check that generated call data can be saved and loaded without changing its values, that the sequential simulation returns consistent call records and summary counts, and that the process-pool and NumPy implementations agree with a sequential reference on the same replication seeds. The tests also check that changing the worker count does not change the aggregated results.
+```
 
-Call counts and the number answered within the target are compared exactly. Floating-point summary measures are compared with tight numerical tolerances.
+**Cluster validation recorded on 4 December 2026:** smoke job `42271` completed successfully. The full suite reported 58 passing tests, and the small process-pool, NumPy, and Cython runs completed. The smoke job is a functional check, not a performance experiment.
 
-The current tests do not yet implement the planned analytical comparison with the Erlang C model. That validation should be added before describing the analytical check as completed.
-Cluster benchmark results
-The committed cluster results cover worker counts of 1, 2, 4, 8, 16, and 32. Each worker-count configuration was timed five times. The summaries below report the median runtime across those five repetitions.
-Strong scaling
-Strong scaling keeps the total workload fixed at 2,400 replications, with 300,000 calls per replication (720 million simulated calls per timed run).
-Workers	Median runtime (s)	Speedup	Parallel efficiency
-1	647.178770	1.0000×	100.00%
-2	322.607647	2.0061×	100.30%
-4	168.595766	3.8386×	95.97%
-8	92.601592	6.9889×	87.36%
-16	62.151774	10.4129×	65.08%
-32	45.125548	14.3417×	44.82%
+## Submitting benchmark jobs
 
+Submit benchmark jobs from the repository root. `jobs/benchmark.sbatch` requests the CPU partition, one task, 64 CPUs per task, 8 GB RAM, and a 12-hour limit. It activates `~/venv`, limits numerical-library thread counts to one, and forwards all remaining arguments to `runs/benchmark.py`.
 
-With 32 workers, the measured median runtime falls from approximately 647 seconds to 45 seconds, corresponding to a 14.34× speedup. Parallel efficiency decreases as the worker count grows, reaching approximately 44.82% at 32 workers. The small efficiency value above 100% at 2 workers is a measurement effect and should not be interpreted as a general superlinear-scaling result.
+Before submitting, ensure the log and CSV directories exist:
 
-Weak scaling
-Weak scaling increases the number of replications in proportion to the number of workers. Each worker is assigned 60 replications, and each replication contains 300,000 calls.
-Workers	Total replications	Median runtime (s)	Scaled speedup	Parallel efficiency
-1	60	17.633853	1.0000×	100.00%
-2	120	17.762197	1.9855×	99.28%
-4	240	17.813544	3.9597×	98.99%
-8	480	19.150534	7.3664×	92.08%
-16	960	22.860347	12.3420×	77.14%
-32	1,920	35.804321	15.7602×	49.25%
+```bash
+mkdir -p results/logs results/csv
+```
 
+Check the available cluster partitions and your job queue with:
 
-Runtime remains close to constant through 4 workers, then increases as the workload and worker count grow further. At 32 workers, the median runtime is approximately 35.80 seconds and efficiency is 49.25%, indicating that the largest configuration does not maintain ideal weak scaling.
+```bash
+sinfo -o "%P %a %l %D"
+squeue -u "$USER"
+```
 
-Benchmark environment
-The supplied Slurm output records the cluster host as haskell and the processor model as AMD EPYC 9755. The batch script requested 40 CPUs per task. The benchmark uses five timed repetitions per worker count and performs an untimed warm-up before timing.
+The cluster limit is 64 Slurm CPUs (32 physical cores plus hardware threads). Stop the JupyterLab server before submitting large jobs, as the interactive server uses CPUs under your account's allocation. Do not submit duplicate jobs while an earlier job is queued or running.
 
-The raw measurements, summary tables, and Slurm output are retained in results/csv/ and results/logs/ for inspection and reproducibility.
-Current scope and next steps
-The current repository snapshot contains the sequential, process-pool, and NumPy-batched implementations and their benchmark outputs. The following items remain as extensions or validation work:
-- Add the analytical Erlang C calculation and compare the simulated steady-state service level against it, with an explicit sampling tolerance and warm-up treatment.
-- Extend the arrival generator to represent demand that varies by hour, then evaluate staffing by shift or time period.
-- Implement and benchmark the proposed Cython version if it remains part of the team's claimed techniques.
-- Complete src/metrics.py if a shared metrics module is still required by the final design.
-- Run the staffing search across sufficiently large, representative call datasets and report the minimum-agent result separately from the fixed-staffing parallel benchmarks.
-These items should only be marked as completed once their implementations and results have been added to the repository.
+### Benchmark command-line options
+
+See the current parser and defaults with:
+
+```bash
+python runs/benchmark.py --help
+```
+
+The benchmark supports `--version pool|numpy|cython`; `--mode strong|weak|both|overhead`; `--workers`; `--replications`; `--replications-per-worker`; `--calls`; `--reps`; `--chunksize`; `--batch-size`; `--agents`; `--arrival-rate`; `--service-time`; `--seed`; `--target-wait`; `--datagen-sample`; and `--tag`.
+
+### Small benchmark-script validation
+
+This small run checks that the Slurm benchmark wrapper forwards arguments and writes a CSV. It is not part of the final performance dataset:
+
+```bash
+sbatch --cpus-per-task=4 --time=00:05:00 jobs/benchmark.sbatch \
+  --version pool --mode strong --workers 1 4 \
+  --replications 12 --calls 2000 --reps 1 \
+  --agents 9 --seed 42 --tag validation
+```
+
+Cluster validation recorded on 4 December 2026: job `42289` completed with exit code `0:0` and wrote a validation CSV. The job used a four-CPU override for this small check; it is not a scaling result.
+
+### Process-pool strong scaling
+
+Hold the total workload fixed at 2,400 replications with 300,000 calls per replication, and use at least five timed repetitions:
+
+```bash
+sbatch jobs/benchmark.sbatch \
+  --version pool --mode strong \
+  --workers 1 2 4 8 16 32 \
+  --replications 2400 --calls 300000 --reps 5 --tag cluster
+```
+
+### Process-pool weak scaling
+
+Keep 60 replications per worker, with 300,000 calls per replication:
+
+```bash
+sbatch jobs/benchmark.sbatch \
+  --version pool --mode weak \
+  --workers 1 2 4 8 16 32 \
+  --replications-per-worker 60 --calls 300000 --reps 5 --tag cluster
+```
+
+### NumPy strong and weak scaling
+
+Use the same workload definition and record the batch size:
+
+```bash
+sbatch jobs/benchmark.sbatch \
+  --version numpy --mode both \
+  --workers 1 2 4 8 16 32 \
+  --replications 2400 --replications-per-worker 60 \
+  --calls 300000 --reps 5 --batch-size 32 --tag cluster
+```
+
+### Cython strong and weak scaling
+
+```bash
+sbatch jobs/benchmark.sbatch \
+  --version cython --mode both \
+  --workers 1 2 4 8 16 32 \
+  --replications 2400 --replications-per-worker 60 \
+  --calls 300000 --reps 5 --tag cluster
+```
+
+### Direct overhead measurements
+
+The `overhead` mode measures process-pool startup/shutdown and data generation separately:
+
+```bash
+sbatch jobs/benchmark.sbatch \
+  --mode overhead --workers 1 2 4 8 16 32 \
+  --replications 2400 --calls 300000 --reps 5 \
+  --datagen-sample 10 --tag cluster
+```
+
+It writes separate `overhead_pool_*.csv` and `overhead_datagen_*.csv` files. This is different from the **derived parallel overhead** calculated from strong-scaling medians as `T(p) - T(1)/p`.
+
+### Chunk-size and batch-size sweeps
+
+Run each value with the same worker count, workload, seed, and repetition count so the comparison is fair. For example, submit separate NumPy jobs for each batch size:
+
+```bash
+for batch in 8 32 128 512; do
+  sbatch jobs/benchmark.sbatch \
+    --version numpy --mode strong --workers 32 \
+    --replications 2400 --calls 300000 --reps 5 \
+    --batch-size "$batch" --tag batch_sweep
+ done
+```
+
+For process-pool chunk-size measurements, use the team's `results/chunk_sweep.sbatch` helper after its owner has confirmed that its environment path and options match the current cluster setup. The assigned chunk values are 1, 2, 5, 10, 19 (the existing default), and approximately `n_replications / workers`. Do not run that helper unchanged if it still activates the old `~/ospc-venv` environment; the shared environment used by the current job scripts is `~/venv`.
+
+## Monitoring and inspecting jobs
+
+```bash
+squeue -u "$USER"
+sacct -j JOB_ID --format=JobID,JobName,State,ExitCode,Elapsed,CPUTimeRAW,MaxRSS
+cat results/logs/ospc-benchmark-JOB_ID.out
+```
+
+Replace `JOB_ID` with the actual Slurm job ID. Use `sacct` to distinguish elapsed time from scheduler-accounted CPU time and memory use. Preserve raw CSVs and logs; do not remove outliers without explaining node load or other contention.
+
+## Generating figures and summary tables
+
+After the benchmark CSV files have been collected, run:
+
+```bash
+python analysis/make_figures.py
+```
+
+The analysis script reads available experiment CSVs and writes plots under `results/plots/` and summary tables under `results/csv/`. It covers:
+
+- Strong- and weak-scaling runtime plots using medians and min–max bars.
+- Speedup and parallel efficiency.
+- Least-squares Amdahl fitting using available strong-scaling points.
+- Chunk-size and NumPy batch-size comparisons when sweep data exists.
+- Derived parallel overhead from strong-scaling measurements.
+- Direct process-pool startup/shutdown and data-generation overhead when their CSVs exist.
+- Erlang C versus simulation validation when its CSV exists.
+
+Smoke-test and validation-tagged CSVs are excluded from primary performance summaries. Missing experiments are reported and skipped rather than replaced with invented measurements. If an experiment's plot is absent, check that its CSV exists and uses the expected columns.
+
+For strong scaling, speedup is `T(1)/T(p)` and efficiency is speedup divided by `p`. For weak scaling, the workload grows proportionally with workers; scaled speedup is `p × T(1)/T(p)` and weak-scaling efficiency is `T(1)/T(p)`.
+
+## Erlang C analytical validation
+
+Run the analytical comparison with:
+
+```bash
+python runs/erlang_validation.py
+```
+
+The validation script uses 20 replications of 200,000 calls per staffing level and discards the first 10,000 calls of each replication as warm-up. It compares simulated service-level means and 95% confidence intervals with the steady-state Erlang C value for 7–12 agents. Under the default parameters, the theoretical service level is approximately 74.42% for eight agents and 88.11% for nine agents; nine is the minimum theoretical staffing level meeting the 80% target. The output is saved to `results/csv/erlang_validation.csv`, with the generated explanation in `report/sections/leyre.md`.
+
+## Existing benchmark results and interpretation
+
+The archived process-pool dataset in the repository contains five timed repetitions for each worker count from 1 to 32. The following values are medians from that dataset; they are **process-pool results**, not a comparison of all implementations.
+
+### Strong scaling
+
+The fixed workload is 2,400 replications × 300,000 calls per replication (720 million simulated calls per timed run).
+
+| Workers | Median runtime (s) | Speedup | Efficiency |
+|---:|---:|---:|---:|
+| 1 | 647.18 | 1.00× | 100.0% |
+| 2 | 322.61 | 2.01× | 100.3% |
+| 4 | 168.60 | 3.84× | 96.0% |
+| 8 | 92.60 | 6.99× | 87.4% |
+| 16 | 62.15 | 10.41× | 65.1% |
+| 32 | 45.13 | 14.34× | 44.8% |
+
+The 32-worker median is about 93% lower than the one-worker median. Efficiency decreases as worker count increases. The 100.3% value at two workers is a small measurement effect and should not be interpreted as general superlinear scaling.
+
+### Weak scaling
+
+The workload increases with the number of workers, with 60 replications per worker and 300,000 calls per replication.
+
+| Workers | Total replications | Median runtime (s) | Scaled speedup | Efficiency |
+|---:|---:|---:|---:|---:|
+| 1 | 60 | 17.63 | 1.00× | 100.0% |
+| 2 | 120 | 17.76 | 1.99× | 99.3% |
+| 4 | 240 | 17.81 | 3.96× | 99.0% |
+| 8 | 480 | 19.15 | 7.37× | 92.1% |
+| 16 | 960 | 22.86 | 12.34× | 77.1% |
+| 32 | 1,920 | 35.80 | 15.76× | 49.3% |
+
+Runtime stays close to constant through four workers, then rises as the workload and worker count grow. At 32 workers the median is 35.80 seconds and weak-scaling efficiency is 49.3%.
+
+The archived log identifies the host as `haskell`, with an AMD EPYC 9755 processor, and records a 40-CPU request for that earlier experiment. These historical measurements must not be described as having used the newer 64-CPU job request.
+
+A later pool-scaling run (Slurm job 41989, 64-CPU request) was submitted separately in PR #17. Integrate its CSVs and log after that PR is reviewed and merged, then regenerate the figures and reconcile the reported results. Do not combine the new and archived datasets without checking their schemas, workloads, node-load measurements, and run metadata.
+
+## Current status (4 December 2026)
+
+- [x] Sequential M/M/c simulation and correctness reference.
+- [x] Process-pool, NumPy-batched, and Cython implementations.
+- [x] Automated correctness tests, including Cython and Erlang C checks.
+- [x] Erlang C analytical validation for the stated constant-rate assumptions.
+- [x] Archived process-pool strong- and weak-scaling dataset (1–32 workers, five repetitions per configuration).
+- [x] `jobs/smoke.sbatch` cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
+- [x] `jobs/benchmark.sbatch` small cluster validation: job 42289 completed with exit code `0:0` using a four-CPU override.
+- [x] `analysis/make_figures.py` executed against the currently available timing data; smoke/validation CSVs are excluded.
+- [ ] Integrate the additional pool-scaling data from PR #17 after review and merge.
+- [ ] Collect full NumPy and Cython cluster-scaling measurements.
+- [ ] Collect chunk-size and batch-size sweeps.
+- [ ] Collect directly measured process-pool and data-generation overhead.
+- [ ] Complete all individual report sections and assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
+- [ ] Run the fresh-clone reproducibility check on the cluster with Leyre.
+
+## AI-use acknowledgement
+
+See [`AI_USE.md`](AI_USE.md). Each team member must complete and verify their own entry from their pull-request notes. List Copilot co-authored commits only when the corresponding `Co-authored-by: GitHub Copilot` trailer is present in the Git history.

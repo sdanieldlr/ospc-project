@@ -1,0 +1,7 @@
+# Jason — practical value, limitations, and reflection
+
+The archived process-pool experiment covers 2,400 replications × 300,000 calls (720 million simulated calls per run). Median runtime falls from 647.18 seconds on one worker to 45.13 seconds on 32: a 14.34× speedup and about 93% less elapsed time. The 32 workers' summed compute time is approximately 0.40 core-hours; this estimate is not scheduler-accounted CPU time, which should be taken from `sacct`. A laptop is appropriate for development, tests, and small exploratory runs; the largest workload is better suited to the cluster.
+
+The model assumes constant-rate Poisson arrivals and exponential service. It omits hour-by-hour demand, abandonment, breaks, and shift changes, so it cannot produce a realistic intraday staffing schedule. Process-pool efficiency falls to 44.8% at 32 workers, showing diminishing returns. These archived results cover only the process pool; PR #17's newer 64-CPU run and the full NumPy/Cython, chunk/batch, and direct-overhead experiments must be integrated before final comparisons.
+
+I was responsible for Slurm scripts, benchmark analysis, documentation, and packaging. Shared interfaces, deterministic seeds, common CSV columns, and pull requests helped integrate independently developed implementations. The main lesson was to preserve raw measurements, explain contention and outliers, and distinguish completed experiments from pending work.

@@ -1,0 +1,57 @@
+# Generative AI Use Acknowledgement
+
+This document records the generative-AI assistance used during the project. Each team member is responsible for accurately describing the tools they used, the work they used them for, and the changes they made after reviewing the suggestions. Complete the entries from the corresponding pull-request notes before final submission.
+
+## Team practices and accountability
+
+- AI assistance is disclosed by the person who used it; tools are not attributed to a member unless that member confirms the use.
+- The contributor remains responsible for understanding, reviewing, testing, and integrating submitted code and documentation.
+- Where AI-generated or AI-suggested code was used, describe the checks performed (for example, pytest, sequential-equivalence tests, or cluster execution) and any corrections made.
+- Do not claim that a test or benchmark passed unless there is a corresponding local test result, Slurm record, or other evidence.
+- GitHub Copilot co-authorship is listed only for commits that contain a verified `Co-authored-by: GitHub Copilot` trailer. Inline suggestions alone do not establish a co-authored commit.
+
+## Individual summaries
+
+Each member should complete the entry under their name with 3–5 sentences. Include the AI product, the task, what you reviewed or corrected, and how the work was validated. If you did not use an AI tool, state that explicitly.
+
+### Leyre Agudo
+
+_To be completed by Leyre from her own PR notes._
+
+### Sergio de los Reyes
+
+_To be completed by Sergio from his own PR notes._
+
+### Nadia Gherab
+
+_To be completed by Nadia from her own PR notes._
+
+### David Villegas
+
+_To be completed by David from his own PR notes._
+
+### Harutyun Yeranyan
+
+_To be completed by Harutyun from his own PR notes._
+
+### Jason Zhao
+
+ChatGPT was used to help implement and explain Erlang C analytical metrics and tests, review and refine the Slurm benchmark and smoke-test scripts, troubleshoot Git and cluster workflows, inspect benchmark CSVs, improve the analysis pipeline, and draft project documentation and the report section. I reviewed the suggestions against the repository's existing interfaces and the team's common requirements, and corrected issues including legacy CSV detection, weak-scaling efficiency, exclusion of smoke/validation runs from performance summaries, and CSV line endings. I ran the project tests and analysis on the IE cluster; the recorded smoke job (42271) passed 58 tests and exercised the process-pool, NumPy, and Cython paths, and benchmark-wrapper validation job 42289 completed with exit code `0:0`. Full-scale NumPy/Cython runs and parameter-sweep/overhead experiments were not claimed as completed at the time of this entry.
+
+_If Claude, GitHub Copilot, or another assistant was also used by Jason, add it here only after confirming the product and describing its actual contribution._
+
+## Verified GitHub Copilot co-authored commits
+
+Run the following command from the repository root and include only returned commits whose body contains the exact Copilot co-author trailer:
+
+```bash
+git log --all --format='%h %s%n%b' --grep='Co-authored-by: GitHub Copilot'
+```
+
+Add the verified short hash and subject for each matching commit. If no commits are returned, write: `No GitHub Copilot co-authored commits were found in the repository history checked.`
+
+- _Pending verification against the complete Git history._
+
+---
+
+_Last updated: 4 December 2026. Other members' entries and the Copilot commit list require confirmation before the group submission._
