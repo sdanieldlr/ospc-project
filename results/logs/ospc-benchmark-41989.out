@@ -1,0 +1,98 @@
+=== OSPC benchmark ===
+host: julia
+start: 2026-12-03T21:50:28+01:00
+cpus: 64
+job: 41989
+CPU(s):                                  512
+Model name:                              AMD EPYC 9745 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      64%
+Arguments: --version pool --mode both --workers 1 2 4 8 16 32 64 --replications 2400 --replications-per-worker 60 --calls 300000 --reps 5 --tag cluster
+[pool strong] workers=  1 rep=1/5 time=801.770s
+[pool strong] workers=  1 rep=2/5 time=830.025s
+[pool strong] workers=  1 rep=3/5 time=836.742s
+[pool strong] workers=  1 rep=4/5 time=838.340s
+[pool strong] workers=  1 rep=5/5 time=768.376s
+[pool strong] workers=  1 median=830.025s
+[pool strong] workers=  2 rep=1/5 time=413.618s
+[pool strong] workers=  2 rep=2/5 time=423.642s
+[pool strong] workers=  2 rep=3/5 time=419.980s
+[pool strong] workers=  2 rep=4/5 time=418.116s
+[pool strong] workers=  2 rep=5/5 time=416.281s
+[pool strong] workers=  2 median=418.116s
+[pool strong] workers=  4 rep=1/5 time=233.958s
+[pool strong] workers=  4 rep=2/5 time=238.433s
+[pool strong] workers=  4 rep=3/5 time=244.981s
+[pool strong] workers=  4 rep=4/5 time=241.732s
+[pool strong] workers=  4 rep=5/5 time=245.125s
+[pool strong] workers=  4 median=241.732s
+[pool strong] workers=  8 rep=1/5 time=158.125s
+[pool strong] workers=  8 rep=2/5 time=165.103s
+[pool strong] workers=  8 rep=3/5 time=162.944s
+[pool strong] workers=  8 rep=4/5 time=151.066s
+[pool strong] workers=  8 rep=5/5 time=147.266s
+[pool strong] workers=  8 median=158.125s
+[pool strong] workers= 16 rep=1/5 time=99.547s
+[pool strong] workers= 16 rep=2/5 time=94.917s
+[pool strong] workers= 16 rep=3/5 time=77.197s
+[pool strong] workers= 16 rep=4/5 time=75.449s
+[pool strong] workers= 16 rep=5/5 time=77.306s
+[pool strong] workers= 16 median=77.306s
+[pool strong] workers= 32 rep=1/5 time=56.105s
+[pool strong] workers= 32 rep=2/5 time=59.692s
+[pool strong] workers= 32 rep=3/5 time=61.797s
+[pool strong] workers= 32 rep=4/5 time=60.310s
+[pool strong] workers= 32 rep=5/5 time=58.865s
+[pool strong] workers= 32 median=59.692s
+[pool strong] workers= 64 rep=1/5 time=83.493s
+[pool strong] workers= 64 rep=2/5 time=73.365s
+[pool strong] workers= 64 rep=3/5 time=71.287s
+[pool strong] workers= 64 rep=4/5 time=74.418s
+[pool strong] workers= 64 rep=5/5 time=78.700s
+[pool strong] workers= 64 median=74.418s
+saved /home/pc12/ospc-project/results/csv/strong_pool_cluster_41989.csv
+[pool weak] workers=  1 rep=1/5 time=18.213s
+[pool weak] workers=  1 rep=2/5 time=18.238s
+[pool weak] workers=  1 rep=3/5 time=26.029s
+[pool weak] workers=  1 rep=4/5 time=18.270s
+[pool weak] workers=  1 rep=5/5 time=18.776s
+[pool weak] workers=  1 median=18.270s
+[pool weak] workers=  2 rep=1/5 time=18.403s
+[pool weak] workers=  2 rep=2/5 time=18.542s
+[pool weak] workers=  2 rep=3/5 time=18.438s
+[pool weak] workers=  2 rep=4/5 time=18.510s
+[pool weak] workers=  2 rep=5/5 time=18.559s
+[pool weak] workers=  2 median=18.510s
+[pool weak] workers=  4 rep=1/5 time=18.848s
+[pool weak] workers=  4 rep=2/5 time=18.766s
+[pool weak] workers=  4 rep=3/5 time=18.770s
+[pool weak] workers=  4 rep=4/5 time=18.875s
+[pool weak] workers=  4 rep=5/5 time=18.817s
+[pool weak] workers=  4 median=18.817s
+[pool weak] workers=  8 rep=1/5 time=19.782s
+[pool weak] workers=  8 rep=2/5 time=19.234s
+[pool weak] workers=  8 rep=3/5 time=19.228s
+[pool weak] workers=  8 rep=4/5 time=19.402s
+[pool weak] workers=  8 rep=5/5 time=19.452s
+[pool weak] workers=  8 median=19.402s
+[pool weak] workers= 16 rep=1/5 time=23.674s
+[pool weak] workers= 16 rep=2/5 time=24.429s
+[pool weak] workers= 16 rep=3/5 time=24.655s
+[pool weak] workers= 16 rep=4/5 time=24.567s
+[pool weak] workers= 16 rep=5/5 time=24.453s
+[pool weak] workers= 16 median=24.453s
+[pool weak] workers= 32 rep=1/5 time=28.366s
+[pool weak] workers= 32 rep=2/5 time=27.371s
+[pool weak] workers= 32 rep=3/5 time=28.787s
+[pool weak] workers= 32 rep=4/5 time=30.453s
+[pool weak] workers= 32 rep=5/5 time=27.535s
+[pool weak] workers= 32 median=28.366s
+[pool weak] workers= 64 rep=1/5 time=115.416s
+[pool weak] workers= 64 rep=2/5 time=117.138s
+[pool weak] workers= 64 rep=3/5 time=118.500s
+[pool weak] workers= 64 rep=4/5 time=112.873s
+[pool weak] workers= 64 rep=5/5 time=110.783s
+[pool weak] workers= 64 median=115.416s
+saved /home/pc12/ospc-project/results/csv/weak_pool_cluster_41989.csv
+end: 2026-12-04T02:19:38+01:00
