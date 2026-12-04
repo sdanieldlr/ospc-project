@@ -82,6 +82,9 @@ def load_timing_rows() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
 
     for path in sorted(CSV_DIR.glob("*.csv")):
         stem = path.stem.lower()
+        # Exclude smoke tests and small validation runs.
+        if "smoke" in stem or "validation" in stem:
+            continue
         if "summary" in stem or stem.startswith(("erlang_validation", "overhead_")):
             continue
         try:
@@ -189,7 +192,7 @@ def write_rows(path: Path, rows: list[dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fields = list(rows[0].keys())
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(f"table: {path.relative_to(ROOT)}")

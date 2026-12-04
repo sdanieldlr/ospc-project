@@ -11,3 +11,10 @@ src/*.c
 src/*.so
 src/*.pyd
 src/*.html
+
+# Local Slurm logs
+results/logs/*.out
+
+# Small validation-only benchmark outputs
+results/csv/strong_*_smoke_*.csv
+results/csv/strong_pool_validation_*.csv
