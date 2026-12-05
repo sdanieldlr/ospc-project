@@ -236,6 +236,28 @@ for batch in 8 32 128 512; do
 
 For process-pool chunk-size measurements, use the team's `results/chunk_sweep.sbatch` helper after its owner has confirmed that its environment path and options match the current cluster setup. The assigned chunk values are 1, 2, 5, 10, 19 (the existing default), and approximately `n_replications / workers`. Do not run that helper unchanged if it still activates the old `~/ospc-venv` environment; the shared environment used by the current job scripts is `~/venv`.
 
+
+#### Recorded process-pool chunk-size sweep
+
+The recorded sweep fixes the workload at 32 workers, 2,400
+replications, and 300,000 calls per replication. Each configuration
+was timed five times.
+
+| Chunk size | Median runtime (s) |
+|---:|---:|
+| 1 | 46.394 |
+| 2 | 41.487 |
+| 5 | 40.925 |
+| 10 | 42.781 |
+| 18 | 44.743 |
+| 19 | 41.846 |
+| 75 | 50.609 |
+
+Chunk size 5 produced the lowest median runtime among the seven
+tested values. This is the best observed configuration in this sweep,
+not a universal optimum. A comparable multi-value NumPy batch-size
+sweep was not available and is not reported as completed.
+
 ## Monitoring and inspecting jobs
 
 ```bash
@@ -314,21 +336,81 @@ Runtime stays close to constant through four workers, then rises as the workload
 
 The archived log identifies the host as `haskell`, with an AMD EPYC 9755 processor, and records a 40-CPU request for that earlier experiment. These historical measurements must not be described as having used the newer 64-CPU job request.
 
-A later pool-scaling run (Slurm job 41989, 64-CPU request) was submitted separately in PR #17. Integrate its CSVs and log after that PR is reviewed and merged, then regenerate the figures and reconcile the reported results. Do not combine the new and archived datasets without checking their schemas, workloads, node-load measurements, and run metadata.
+PR #17 (Slurm job 41989) has now been merged. Its additional measurements are presented separately below. Keep this experiment distinct from the earlier archived dataset because the node and shared-load conditions differ.
 
-## Current status (4 December 2026)
+
+### Additional process-pool cluster run (Slurm job 41989)
+
+The additional results were produced on node `julia` with a 64-CPU
+request and 32 real CPU cores. Five timed repetitions were performed
+at each worker count from 1 to 64.
+
+Every run matched the sequential result, and the log contained no
+WARNING messages. The reported node load1 ranged from 130 to 190
+on the shared node, which is an important limitation when interpreting
+the timings.
+
+#### Strong scaling
+
+The total workload remains fixed at 2,400 replications with
+300,000 calls per replication.
+
+| Workers | Median runtime (s) | Speedup | Efficiency |
+|---:|---:|---:|---:|
+| 1 | 830.025 | 1.000x | 100.00% |
+| 2 | 418.116 | 1.985x | 99.26% |
+| 4 | 241.732 | 3.434x | 85.84% |
+| 8 | 158.125 | 5.249x | 65.61% |
+| 16 | 77.306 | 10.737x | 67.11% |
+| 32 | 59.692 | 13.905x | 43.45% |
+| 64 | 74.418 | 11.154x | 17.43% |
+
+The fastest configuration was 32 workers. Increasing to 64 workers
+increased median runtime from 59.69 to 74.42 seconds. The loss of
+performance is consistent with contention when using more workers
+than the 32 real CPU cores, although the high shared-node load is
+also an important confounding factor.
+
+#### Weak scaling
+
+The workload increases proportionally with worker count, with
+60 replications per worker and 300,000 calls per replication.
+
+| Workers | Total replications | Median runtime (s) | Scaled speedup | Efficiency |
+|---:|---:|---:|---:|---:|
+| 1 | 60 | 18.270 | 1.000x | 100.00% |
+| 2 | 120 | 18.510 | 1.974x | 98.70% |
+| 4 | 240 | 18.817 | 3.884x | 97.09% |
+| 8 | 480 | 19.402 | 7.533x | 94.17% |
+| 16 | 960 | 24.453 | 11.954x | 74.71% |
+| 32 | 1,920 | 28.366 | 20.611x | 64.41% |
+| 64 | 3,840 | 115.416 | 10.131x | 15.83% |
+
+Runtime remains relatively stable up to eight workers, then increases
+as the workload grows. At 64 workers, median runtime rises sharply
+to 115.42 seconds. This indicates poor weak-scaling performance
+under the conditions of this run.
+
+The earlier archived experiment on node `haskell` and this newer run
+on node `julia` should remain separately identified in the figures
+and discussion. They were conducted under different cluster and
+node-load conditions, so their timings are not a controlled
+hardware-only comparison.
+
+## Current status (5 December 2026)
 
 - [x] Sequential M/M/c simulation and correctness reference.
 - [x] Process-pool, NumPy-batched, and Cython implementations.
 - [x] Automated correctness tests, including Cython and Erlang C checks.
 - [x] Erlang C analytical validation for the stated constant-rate assumptions.
-- [x] Archived process-pool strong- and weak-scaling dataset (1–32 workers, five repetitions per configuration).
-- [x] `jobs/smoke.sbatch` cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
-- [x] `jobs/benchmark.sbatch` small cluster validation: job 42289 completed with exit code `0:0` using a four-CPU override.
-- [x] `analysis/make_figures.py` executed against the currently available timing data; smoke/validation CSVs are excluded.
-- [ ] Integrate the additional pool-scaling data from PR #17 after review and merge.
+- [x] Archived process-pool strong- and weak-scaling dataset (1–32 workers).
+- [x] Additional process-pool cluster results from PR #17, job 41989 (1–64 workers).
+- [x] Cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
+- [x] Small cluster validation: job 42289 completed successfully using a four-CPU override.
+- [x] Analysis figures and summary tables regenerated using available timing data.
+- [x] Process-pool chunk-size sweep completed (seven configurations, five repetitions each).
 - [ ] Collect full NumPy and Cython cluster-scaling measurements.
-- [ ] Collect chunk-size and batch-size sweeps.
+- [ ] Complete a comparable NumPy batch-size sweep.
 - [ ] Collect directly measured process-pool and data-generation overhead.
 - [ ] Complete all individual report sections and assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
 - [ ] Run the fresh-clone reproducibility check on the cluster with Leyre.
