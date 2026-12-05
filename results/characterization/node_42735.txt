@@ -1,0 +1,8 @@
+job: 42735  host: fortran  date: 2026-12-05T10:53:47+01:00
+cpus: 2  workload: 2400 replications x 300000 calls
+CPU(s):                                  512
+Model name:                              AMD EPYC 9755 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      61%
+load average at start: 104.70 79.77 53.30

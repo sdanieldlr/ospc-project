@@ -1,0 +1,70 @@
+Sequential baseline: 40 replications x 100000 calls, 9 agents, seed 42
+
+=== Top functions by cumulative time ===
+         20001814 function calls in 7.701 seconds
+
+   Ordered by: cumulative time
+   List reduced from 35 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.817    0.817    7.701    7.701 profile_baseline.py:43(run_baseline)
+       40    3.818    0.095    5.745    0.144 sim_core.py:20(simulate_call_center)
+       40    0.000    0.000    1.139    0.028 data_gen.py:21(generate_call_data)
+       40    1.091    0.027    1.091    0.027 data_gen.py:25(<listcomp>)
+       40    0.364    0.009    0.694    0.017 {built-in method builtins.sorted}
+  4000000    0.469    0.000    0.469    0.000 {built-in method builtins.max}
+  4000000    0.391    0.000    0.391    0.000 {built-in method _heapq.heappop}
+  4000000    0.330    0.000    0.330    0.000 sim_core.py:25(<lambda>)
+  4000000    0.224    0.000    0.224    0.000 {built-in method _heapq.heappush}
+  4000040    0.150    0.000    0.150    0.000 {method 'append' of 'list' objects}
+       40    0.018    0.000    0.032    0.001 data_gen.py:8(generate_arrival_times)
+       40    0.015    0.000    0.016    0.000 data_gen.py:15(generate_service_times)
+       40    0.000    0.000    0.013    0.000 fromnumeric.py:2838(cumsum)
+       40    0.000    0.000    0.012    0.000 fromnumeric.py:48(_wrapfunc)
+       40    0.012    0.000    0.012    0.000 {method 'cumsum' of 'numpy.ndarray' objects}
+      120    0.002    0.000    0.002    0.000 _ufunc_config.py:496(inner)
+       80    0.000    0.000    0.000    0.000 <frozen abc>:117(__instancecheck__)
+       80    0.000    0.000    0.000    0.000 threading.py:90(RLock)
+        1    0.000    0.000    0.000    0.000 profile_baseline.py:48(<listcomp>)
+       80    0.000    0.000    0.000    0.000 {built-in method _abc._abc_instancecheck}
+      120    0.000    0.000    0.000    0.000 {built-in method numpy._core._multiarray_umath._make_extobj}
+      124    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+      120    0.000    0.000    0.000    0.000 {method 'set' of '_contextvars.ContextVar' objects}
+      120    0.000    0.000    0.000    0.000 {method 'reset' of '_contextvars.ContextVar' objects}
+       40    0.000    0.000    0.000    0.000 {built-in method _heapq.heapify}
+
+
+=== Top functions by own (tottime) time ===
+         20001814 function calls in 7.701 seconds
+
+   Ordered by: internal time
+   List reduced from 35 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       40    3.818    0.095    5.745    0.144 sim_core.py:20(simulate_call_center)
+       40    1.091    0.027    1.091    0.027 data_gen.py:25(<listcomp>)
+        1    0.817    0.817    7.701    7.701 profile_baseline.py:43(run_baseline)
+  4000000    0.469    0.000    0.469    0.000 {built-in method builtins.max}
+  4000000    0.391    0.000    0.391    0.000 {built-in method _heapq.heappop}
+       40    0.364    0.009    0.694    0.017 {built-in method builtins.sorted}
+  4000000    0.330    0.000    0.330    0.000 sim_core.py:25(<lambda>)
+  4000000    0.224    0.000    0.224    0.000 {built-in method _heapq.heappush}
+  4000040    0.150    0.000    0.150    0.000 {method 'append' of 'list' objects}
+       40    0.018    0.000    0.032    0.001 data_gen.py:8(generate_arrival_times)
+       40    0.015    0.000    0.016    0.000 data_gen.py:15(generate_service_times)
+       40    0.012    0.000    0.012    0.000 {method 'cumsum' of 'numpy.ndarray' objects}
+      120    0.002    0.000    0.002    0.000 _ufunc_config.py:496(inner)
+       40    0.000    0.000    1.139    0.028 data_gen.py:21(generate_call_data)
+       80    0.000    0.000    0.000    0.000 threading.py:90(RLock)
+       40    0.000    0.000    0.013    0.000 fromnumeric.py:2838(cumsum)
+       80    0.000    0.000    0.000    0.000 {built-in method _abc._abc_instancecheck}
+      120    0.000    0.000    0.000    0.000 {built-in method numpy._core._multiarray_umath._make_extobj}
+      124    0.000    0.000    0.000    0.000 {built-in method time.perf_counter}
+       40    0.000    0.000    0.012    0.000 fromnumeric.py:48(_wrapfunc)
+      120    0.000    0.000    0.000    0.000 {method 'set' of '_contextvars.ContextVar' objects}
+       80    0.000    0.000    0.000    0.000 <frozen abc>:117(__instancecheck__)
+      120    0.000    0.000    0.000    0.000 {method 'reset' of '_contextvars.ContextVar' objects}
+       40    0.000    0.000    0.000    0.000 {built-in method _heapq.heapify}
+       80    0.000    0.000    0.000    0.000 {built-in method builtins.isinstance}
+
+

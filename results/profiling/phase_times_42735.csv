@@ -1,0 +1,6 @@
+phase,kind,seconds,fraction
+spawn_seeds,serial,0.000249,0.00005600
+generate,parallel,1.188800,0.26704014
+simulate,parallel,3.262692,0.73289861
+sum_results,serial,0.000023,0.00000524
+total,,4.451764,1

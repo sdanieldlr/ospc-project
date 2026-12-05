@@ -1,0 +1,4 @@
+JobID           JobName      State    Elapsed   TotalCPU    CPUTime     MaxRSS     ReqMem 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- ---------- 
+42735        ospc-char+    RUNNING   00:41:56   00:00:00   01:23:52                    8G 
+42735.batch       batch    RUNNING   00:41:56   00:00:00   01:23:52                       
