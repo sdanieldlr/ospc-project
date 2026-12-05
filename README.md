@@ -1,6 +1,6 @@
 # Call-Centre Staffing Simulation
 
-**Group 4:** Leyre Agudo, Sergio de los Reyes, Nadia Gherab, David Villegas, Harutyun Yeranyan, and Jason Zhao.
+**Group 4:** Leyre Agudo, Sergio de los Reyes, Nadia Gherab, David Villegas, Harutyun Yeranyan, and Jin Hui Zhao Ye .
 
 **Research question:** How many call-centre agents per shift are needed to answer at least 80% of calls within 30 seconds, using the fewest agents possible?
 
