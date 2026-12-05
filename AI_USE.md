@@ -32,7 +32,7 @@ _To be completed by David from his own PR notes._
 
 ### Harutyun Yeranyan
 
-_To be completed by Harutyun from his own PR notes._
+ChatGPT (OpenAI) was used to assist with the multiprocessing implementation, configurable chunk sizes, worker diagnostics, Slurm experiment scripts, debugging, results interpretation, and report preparation. I reviewed the suggested code against the existing simulation interfaces and corrected implementation and integration issues, including CSV line endings and replacing pandas-dependent analysis with Python standard-library functions. I executed and verified the experiments on the IE cluster, completing 35 runtime measurements and 35 independent diagnostic measurements in Slurm jobs 41972 and 41985. I also independently validated the Cython implementation and staffing search against the sequential reference and confirmed that all 58 integration tests passed.
 
 ### Jason Zhao
 
