@@ -62,3 +62,19 @@ def run_numpy(n_replications=20, n_calls=1000, n_agents=9, arrival_rate=2.0, ser
 
 if __name__ == "__main__":
     import argparse
+    import json
+
+    p = argparse.ArgumentParser(description="NumPy-vectorized call center simulation")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--replications", type=int, default=20)
+    p.add_argument("--calls", type=int, default=1000)
+    p.add_argument("--agents", type=int, default=9)
+    p.add_argument("--arrival-rate", type=float, default=2.0)
+    p.add_argument("--service-time", type=float, default=180)
+    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--target-wait", type=float, default=30)
+    p.add_argument("--batch-size", type=int, default=32)
+    a = p.parse_args()
+
+    print(json.dumps(run_numpy(a.replications, a.calls, a.agents, a.arrival_rate, a.service_time,
+                               a.workers, a.seed, a.target_wait, a.batch_size), indent=2))
