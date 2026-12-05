@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Build benchmark figures and summary tables from results/csv/*.csv.
-
 Run from the repository root:
     python analysis/make_figures.py
 
@@ -32,7 +31,8 @@ PLOT_DIR.mkdir(parents=True, exist_ok=True)
 
 STYLE = {
     "pool": {"color": "#3569a8", "marker": "o", "label": "Process pool"},
-    "numpy": {"color": "#d17a22", "marker": "s", "label": "NumPy"},
+    "pool_nadia_41989": {"color": "#d17a22", "marker": "D", "label": "Process pool (job 41989, Julia)"},
+    "numpy": {"color": "#7a5195", "marker": "s", "label": "NumPy"},
     "cython": {"color": "#39845a", "marker": "^", "label": "Cython"},
 }
 
@@ -107,6 +107,9 @@ def load_timing_rows() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 else:
                     continue
             version = infer_version(path, original)
+            # Keep Nadia's cluster experiment separate.
+            if path.stem.lower().endswith("_41989"):
+                version = "pool_nadia_41989"
             seconds = as_float(row.get("seconds"))
             workers = as_int(row.get("workers"))
             if version == "unknown" or not math.isfinite(seconds) or seconds <= 0 or workers < 1:
