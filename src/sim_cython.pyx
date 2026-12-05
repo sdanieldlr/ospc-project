@@ -1,15 +1,16 @@
 # cython: language_level=3, boundscheck=False, wraparound=False, initializedcheck=False, cdivision=True
-"""Cython kernel for the M/M/c call-centre simulation.
-
-Same algorithm as src.sim_core.simulate_call_center, but on typed arrays:
-agent free times live in a C array and the earliest-free agent is found by a
-linear scan instead of a heap. Both pick the same minimum *value*, so every
-wait time, and therefore every result, is bit-for-bit identical.
-"""
+# this file is a rewrite of simulate_call_center in src/sim_core.py
+# it's rewritten in Cython (then the cython compiler translates it into C code)
 
 from libc.stdlib cimport malloc, free
 
-
+# the simulation in pure C
+    # it starts with every agent free a time 0
+    # scans the agent to find the one free soonest
+    # call starts when it arrives / agent is free
+    # when wait is >30, it counts answered on time
+    # agent is busy until call ends
+    # writes the number of calls answered on time and total wait
 cdef void _run(const double[::1] arrivals, const double[::1] services,
                double* agent_free, int n_agents, double target_wait,
                long* answered_out, double* total_wait_out) noexcept nogil:
@@ -42,14 +43,16 @@ cdef void _run(const double[::1] arrivals, const double[::1] services,
     answered_out[0] = answered
     total_wait_out[0] = total_wait
 
-
+# rejects bad input
 def _check(arrivals, services, n_agents):
     if isinstance(n_agents, bool) or not isinstance(n_agents, int) or n_agents <= 0:
         raise ValueError("n_agents must be a positive integer")
     if arrivals.shape[0] != services.shape[0]:
         raise ValueError("arrivals and services must have the same length")
 
-
+# reserves a small piece of memory for the agents' free times
+# runs the simulation and then hands memory back
+# it returns (answer, total_wait)
 def simulate(const double[::1] arrivals, const double[::1] services,
              n_agents, double target_wait=30.0):
     """Simulate one replication. Holds the GIL throughout.
@@ -71,7 +74,7 @@ def simulate(const double[::1] arrivals, const double[::1] services,
         free(agent_free)
     return answered, total_wait
 
-
+# for threads, similar to simulate
 def simulate_nogil(const double[::1] arrivals, const double[::1] services,
                    n_agents, double target_wait=30.0):
     """Same as simulate(), but releases the GIL around the loop so several

@@ -6,6 +6,9 @@
 from Cython.Build import cythonize
 from setuptools import Extension, setup
 
+# turning src/sim_cython.pyx into C (src/sim_cython.c)
+
+
 extensions = [
     Extension(
         "src.sim_cython",
@@ -16,7 +19,9 @@ extensions = [
     )
 ]
 
+# running the build
 setup(
     name="ospc-call-centre",
     ext_modules=cythonize(extensions, compiler_directives={"language_level": "3"}),
+    # converting pyx into C
 )
