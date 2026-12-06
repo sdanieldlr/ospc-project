@@ -1,0 +1,49 @@
+=== OSPC benchmark ===
+host: julia
+start: 2026-12-05T11:52:17+01:00
+cpus: 64
+job: 42758
+CPU(s):                                  512
+Model name:                              AMD EPYC 9745 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      55%
+Arguments: --version numpy --mode strong --workers 1 2 4 8 16 32 --replications 2400 --calls 30000 --reps 5 --batch-size 8 --tag batch_sweep
+[numpy strong] workers=  1 rep=1/5 time=45.713s
+[numpy strong] workers=  1 rep=2/5 time=45.578s
+[numpy strong] workers=  1 rep=3/5 time=45.553s
+[numpy strong] workers=  1 rep=4/5 time=45.594s
+[numpy strong] workers=  1 rep=5/5 time=45.548s
+[numpy strong] workers=  1 median=45.578s
+[numpy strong] workers=  2 rep=1/5 time=58.397s
+[numpy strong] workers=  2 rep=2/5 time=57.006s
+[numpy strong] workers=  2 rep=3/5 time=56.702s
+[numpy strong] workers=  2 rep=4/5 time=56.735s
+[numpy strong] workers=  2 rep=5/5 time=56.855s
+[numpy strong] workers=  2 median=56.855s
+[numpy strong] workers=  4 rep=1/5 time=175.159s
+[numpy strong] workers=  4 rep=2/5 time=148.279s
+[numpy strong] workers=  4 rep=3/5 time=173.478s
+[numpy strong] workers=  4 rep=4/5 time=171.488s
+[numpy strong] workers=  4 rep=5/5 time=175.009s
+[numpy strong] workers=  4 median=173.478s
+[numpy strong] workers=  8 rep=1/5 time=152.475s
+[numpy strong] workers=  8 rep=2/5 time=149.218s
+[numpy strong] workers=  8 rep=3/5 time=138.009s
+[numpy strong] workers=  8 rep=4/5 time=130.343s
+[numpy strong] workers=  8 rep=5/5 time=138.293s
+[numpy strong] workers=  8 median=138.293s
+[numpy strong] workers= 16 rep=1/5 time=94.545s
+[numpy strong] workers= 16 rep=2/5 time=92.072s
+[numpy strong] workers= 16 rep=3/5 time=93.343s
+[numpy strong] workers= 16 rep=4/5 time=92.412s
+[numpy strong] workers= 16 rep=5/5 time=107.852s
+[numpy strong] workers= 16 median=93.343s
+[numpy strong] workers= 32 rep=1/5 time=126.257s
+[numpy strong] workers= 32 rep=2/5 time=120.381s
+[numpy strong] workers= 32 rep=3/5 time=118.757s
+[numpy strong] workers= 32 rep=4/5 time=98.932s
+[numpy strong] workers= 32 rep=5/5 time=90.160s
+[numpy strong] workers= 32 median=118.757s
+saved /home/pc88/ospc-project/results/csv/strong_numpy_batch_sweep_42758.csv
+end: 2026-12-05T12:55:40+01:00
