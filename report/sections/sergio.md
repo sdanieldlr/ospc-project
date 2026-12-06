@@ -1,0 +1,9 @@
+# Sergio — Cython kernel and staffing answer
+
+The Cython version keeps the process-pool structure (one task per replication, data generated inside each worker) but replaces the Python event loop with a compiled kernel (`src/sim_cython.pyx`). Agent free times are stored in a C array and the earliest-free agent is found by a linear scan instead of a heap; with about ten agents this is cheap, and because both methods select the same minimum time, results are bit-for-bit identical to `simulate_call_center`. Bounds checks are disabled and fused multiply-add is turned off so floating-point results do not drift. A `nogil` variant releases the GIL so the kernel can also run on threads. Nineteen tests confirm exact agreement with the sequential reference and with `run_parallel`.
+
+On the team workload (2,400 replications × 300,000 calls, 64-CPU node, five repetitions), one Cython worker took 14.29 s against 647.18 s for the process pool, a 45× speedup from compilation alone. Strong scaling stayed near-linear up to 8 workers (7.7×, 97% efficiency), then flattened: 12.6× at 16, 20.6× at 32 and 26.4× at 64 workers (41% efficiency). Weak scaling (60 replications per worker) kept 97% efficiency at 8 workers and fell to 49% at 64. Each replication takes only about 6 ms, so fixed costs such as task dispatch and per-replication data generation likely become a larger share as workers increase. A first run with a 64 × 20,000 workload (jobs 42860–42861) was too small to scale and was excluded.
+
+The staffing search (`runs/staffing.py`) tests 1, 2, … agents on identical seeds. Nine agents is the minimum meeting the target: 88.11% of calls answered within 30 s, matching Erlang C (0.8811) to four decimals; eight agents reach only 74.42%.
+
+Cluster evidence: Slurm jobs 43255 (strong), 43256 (weak), 43260 (staffing).
