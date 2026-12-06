@@ -1,0 +1,28 @@
+/var/spool/slurmd/job43338/slurm_script: 4: source: not found
+{
+  "n_replications": 2400,
+  "n_calls": 72000000,
+  "n_agents": 9,
+  "answered_within_target": 63450042,
+  "service_level": 0.8812505833333333,
+  "average_wait_sec": 11.75142026102781,
+  "elapsed_sec": 120.364
+}
+{
+  "n_replications": 2400,
+  "n_calls": 72000000,
+  "n_agents": 9,
+  "answered_within_target": 63450042,
+  "service_level": 0.8812505833333333,
+  "average_wait_sec": 11.75142026102781,
+  "elapsed_sec": 121.009
+}
+{
+  "n_replications": 2400,
+  "n_calls": 72000000,
+  "n_agents": 9,
+  "answered_within_target": 63450042,
+  "service_level": 0.8812505833333333,
+  "average_wait_sec": 11.75142026102781,
+  "elapsed_sec": 122.463
+}
