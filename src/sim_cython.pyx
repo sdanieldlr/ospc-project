@@ -8,7 +8,7 @@ from libc.stdlib cimport malloc, free
     # it starts with every agent free a time 0
     # scans the agent to find the one free soonest
     # call starts when it arrives / agent is free
-    # when wait is >30, it counts answered on time
+    # when wait is <= 30, it counts as answered on time
     # agent is busy until call ends
     # writes the number of calls answered on time and total wait
 cdef void _run(const double[::1] arrivals, const double[::1] services,
