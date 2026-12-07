@@ -1,0 +1,55 @@
+=== OSPC benchmark ===
+host: fortran
+start: 2026-12-06T15:10:43+01:00
+cpus: 64
+job: 43256
+CPU(s):                                  512
+Model name:                              AMD EPYC 9755 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      57%
+Arguments: --version cython --mode weak --workers 1 2 4 8 16 32 64 --replications-per-worker 60 --calls 300000 --reps 5
+[cython weak] workers=  1 rep=1/5 time=0.372s
+[cython weak] workers=  1 rep=2/5 time=0.374s
+[cython weak] workers=  1 rep=3/5 time=0.371s
+[cython weak] workers=  1 rep=4/5 time=0.373s
+[cython weak] workers=  1 rep=5/5 time=0.371s
+[cython weak] workers=  1 median=0.372s
+[cython weak] workers=  2 rep=1/5 time=0.369s
+[cython weak] workers=  2 rep=2/5 time=0.375s
+[cython weak] workers=  2 rep=3/5 time=0.376s
+[cython weak] workers=  2 rep=4/5 time=0.371s
+[cython weak] workers=  2 rep=5/5 time=0.386s
+[cython weak] workers=  2 median=0.375s
+[cython weak] workers=  4 rep=1/5 time=0.383s
+[cython weak] workers=  4 rep=2/5 time=0.377s
+[cython weak] workers=  4 rep=3/5 time=0.380s
+[cython weak] workers=  4 rep=4/5 time=0.377s
+[cython weak] workers=  4 rep=5/5 time=0.379s
+[cython weak] workers=  4 median=0.379s
+[cython weak] workers=  8 rep=1/5 time=0.384s
+[cython weak] workers=  8 rep=2/5 time=0.385s
+[cython weak] workers=  8 rep=3/5 time=0.482s
+[cython weak] workers=  8 rep=4/5 time=0.383s
+[cython weak] workers=  8 rep=5/5 time=0.382s
+[cython weak] workers=  8 median=0.384s
+[cython weak] workers= 16 rep=1/5 time=0.507s
+[cython weak] workers= 16 rep=2/5 time=0.480s
+[cython weak] workers= 16 rep=3/5 time=0.499s
+[cython weak] workers= 16 rep=4/5 time=0.491s
+[cython weak] workers= 16 rep=5/5 time=0.502s
+[cython weak] workers= 16 median=0.499s
+[cython weak] workers= 32 rep=1/5 time=0.540s
+[cython weak] workers= 32 rep=2/5 time=0.541s
+[cython weak] workers= 32 rep=3/5 time=0.539s
+[cython weak] workers= 32 rep=4/5 time=0.541s
+[cython weak] workers= 32 rep=5/5 time=0.529s
+[cython weak] workers= 32 median=0.540s
+[cython weak] workers= 64 rep=1/5 time=0.796s
+[cython weak] workers= 64 rep=2/5 time=0.755s
+[cython weak] workers= 64 rep=3/5 time=0.774s
+[cython weak] workers= 64 rep=4/5 time=0.739s
+[cython weak] workers= 64 rep=5/5 time=0.717s
+[cython weak] workers= 64 median=0.755s
+saved /home/pc14/ospc-project/results/csv/weak_cython_43256.csv
+end: 2026-12-06T15:46:25+01:00

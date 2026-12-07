@@ -1,0 +1,16 @@
+running build_ext
+host: fortran  job: 43260  start: 2026-12-06T15:46:52+01:00
+agents    sim SL  avg wait (s)  Erlang C SL
+     1    0.0000   22500310.73     unstable
+     2    0.0000    9000065.48     unstable
+     3    0.0000    4500008.41     unstable
+     4    0.0000    2250013.10     unstable
+     5    0.0001     900098.16     unstable
+     6    0.0078      12265.97     unstable
+     7    0.4804        110.51       0.4804
+     8    0.7442         32.14       0.7442
+     9    0.8811         11.76       0.8811
+
+Saved results/csv/staffing.csv
+Minimum agents: 9 (>= 80% of calls answered within 30 s)
+end: 2026-12-06T15:46:56+01:00

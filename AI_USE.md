@@ -20,7 +20,7 @@ _To be completed by Leyre from her own PR notes._
 
 ### Sergio de los Reyes
 
-_To be completed by Sergio from his own PR notes._
+Claude Code (Anthropic) was used to write the Cython kernel (`src/sim_cython.pyx`), the build script (`setup.py`), the Cython runner (`src/parallel_cython.py`), its tests (`tests/test_cython.py`), the staffing search (`runs/staffing.py`) and its Slurm job (`jobs/staffing.sbatch`); it was also used to explain the code, guide the Git and Slurm workflow, interpret the benchmark results and draft my report section. I reviewed the generated code, added explanatory comments throughout, and corrected a comment that misstated the 30-second rule. A first cluster run used a workload (64 × 20,000 calls) that did not match the team's benchmarks and was too small to show scaling; it was identified and rerun with the team workload (2,400 × 300,000 calls). Correctness was validated with `python -m pytest -q` (exact match with the sequential reference and the process pool), and all reported measurements come from Slurm jobs 43255, 43256 and 43260, each completed with exit code `0:0`.
 
 ### Nadia Gherab
 
@@ -32,7 +32,9 @@ _To be completed by David from his own PR notes._
 
 ### Harutyun Yeranyan
 
-_To be completed by Harutyun from his own PR notes._
+ChatGPT (OpenAI) was used to assist with the multiprocessing implementation, configurable chunk sizes, worker diagnostics, Slurm experiment scripts, debugging, results interpretation, and report preparation. I reviewed the suggested code against the existing simulation interfaces and corrected implementation and integration issues, including CSV line endings and replacing pandas-dependent analysis with Python standard-library functions. I executed and verified the experiments on the IE cluster, completing 35 runtime measurements and 35 independent diagnostic measurements in Slurm jobs 41972 and 41985. I also independently validated the Cython implementation and staffing search against the sequential reference and confirmed that all 58 integration tests passed.
+
+ChatGPT also assisted with the supplementary full-workload NumPy benchmark. I executed Slurm job 43528, verified all ten measurements against the sequential reference, and corrected the CSV line endings before committing the results.
 
 ### Jason Zhao
 

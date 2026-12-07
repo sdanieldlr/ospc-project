@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 from numpy.random import SeedSequence
 
+
 sim_cython = pytest.importorskip(
     "src.sim_cython", reason="build first: python setup.py build_ext --inplace"
 )
@@ -13,7 +14,7 @@ from src.parallel_cython import run_cython  # noqa: E402
 from src.parallel_pool import run_parallel  # noqa: E402
 from src.sim_core import simulate_call_center  # noqa: E402
 
-
+# for testing if src/sim_cython.pyx matches simulate_call_center in src/sim_core.py
 @pytest.mark.parametrize("n_agents", [1, 3, 7, 9, 12])
 @pytest.mark.parametrize("seed", [0, 7, 42])
 def test_kernel_matches_sim_core_exactly(seed, n_agents):
@@ -37,7 +38,7 @@ def test_kernel_rejects_bad_agents():
     with pytest.raises(ValueError):
         sim_cython.simulate(a, a, True)
 
-
+# for testing if run_cython in src/parallel_cython.py matches run_parallel in src/parallel_pool.py
 @pytest.mark.parametrize("workers,backend,chunksize", [
     (1, "process", None), (3, "process", 2), (4, "thread", None),
 ])
