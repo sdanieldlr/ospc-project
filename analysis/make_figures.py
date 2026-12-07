@@ -95,7 +95,9 @@ def load_timing_rows() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         if not rows:
             continue
 
-        is_sweep_file = stem.startswith(("chunk_sweep", "batch_sweep"))
+        # Files named strong_numpy_batch_sweep_<job>.csv are parameter sweeps too.
+        # Keep them out of the main scaling curves; plot them separately below.
+        is_sweep_file = "chunk_sweep" in stem or "batch_sweep" in stem
         for original in rows:
             row: dict[str, Any] = dict(original)
             mode = (row.get("mode") or "").strip().lower()
@@ -124,6 +126,7 @@ def load_timing_rows() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
                 "n_calls_per_replication": as_int(row.get("n_calls_per_replication")),
                 "chunksize": as_int(row.get("chunksize"), -1),
                 "batch_size": as_int(row.get("batch_size"), -1),
+                "node": (row.get("node") or "").strip() or "legacy/unrecorded",
             })
             (sweeps if is_sweep_file else primary).append(row)
     return primary, sweeps
@@ -135,7 +138,7 @@ def config_key(row: dict[str, Any], mode: str) -> tuple[Any, ...]:
     workload_size = replications if mode == "strong" else replications / row["workers"]
     return (
         row["version"], mode, workload_size,
-        row["n_calls_per_replication"], row["batch_size"],
+        row["n_calls_per_replication"], row["batch_size"], row["node"],
     )
 
 
@@ -151,7 +154,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
 
     out: list[dict[str, Any]] = []
     for key, times in sorted(groups.items(), key=lambda item: (str(item[0][0]), item[0][-1])):
-        version, _, workload_size, calls, batch_size, workers = key
+        version, _, workload_size, calls, batch_size, node, workers = key
         out.append({
             "version": version,
             "mode": mode,
@@ -159,6 +162,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
             "replications_or_per_worker": workload_size,
             "n_calls_per_replication": calls,
             "batch_size": "" if batch_size == -1 else batch_size,
+            "node": node,
             "median_s": statistics.median(times),
             "min_s": min(times),
             "max_s": max(times),
@@ -172,7 +176,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
     series: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     for row in out:
         series[(row["version"], row["replications_or_per_worker"],
-                row["n_calls_per_replication"], row["batch_size"])].append(row)
+                row["n_calls_per_replication"], row["batch_size"], row["node"])].append(row)
     for points in series.values():
         baseline = next((p for p in points if p["workers"] == 1), None)
         if baseline is None:
@@ -205,7 +209,7 @@ def series_groups(rows: list[dict[str, Any]]) -> dict[tuple[Any, ...], list[dict
     groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         key = (row["version"], row["replications_or_per_worker"],
-               row["n_calls_per_replication"], row["batch_size"])
+               row["n_calls_per_replication"], row["batch_size"], row.get("node", "legacy/unrecorded"))
         groups[key].append(row)
     for points in groups.values():
         points.sort(key=lambda point: point["workers"])
@@ -213,10 +217,15 @@ def series_groups(rows: list[dict[str, Any]]) -> dict[tuple[Any, ...], list[dict
 
 
 def series_label(key: tuple[Any, ...]) -> str:
-    version, replications, calls, batch = key
+    version, replications, calls, batch, node = key
     label = STYLE.get(version, {}).get("label", version)
-    return f"{label} (rep={replications:g}, calls={calls:,}"
-    + (f", batch={batch}" if batch not in ("", -1, None) else "") + ")"
+    details = [f"rep={replications:g}", f"calls={calls:,}"]
+    if batch not in ("", -1, None):
+        details.append(f"batch={batch}")
+    # Batch-size experiments were run on different nodes, so make that visible.
+    if version == "numpy" and node != "legacy/unrecorded":
+        details.append(f"node={node}")
+    return f"{label} (" + ", ".join(details) + ")"
 
 
 def save_figure(fig: plt.Figure, name: str) -> None:
@@ -244,9 +253,12 @@ def plot_scaling(summaries: list[dict[str, Any]], mode: str) -> None:
                     marker=style.get("marker", "o"), color=style.get("color"),
                     capsize=4, linewidth=1.8, label=series_label(key))
     ax.set_xlabel("Workers")
-    ax.set_ylabel("Median runtime (seconds)")
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log")
+    ax.set_ylabel("Median runtime (seconds, log scale)")
     ax.set_title(f"{mode.title()} scaling: median runtime (min–max bars)")
-    ax.set_xticks(sorted({p["workers"] for p in summaries}))
+    worker_ticks = sorted({p["workers"] for p in summaries})
+    ax.set_xticks(worker_ticks, labels=[str(value) for value in worker_ticks])
     ax.grid(True, alpha=0.25)
     ax.legend(fontsize=8)
     save_figure(fig, f"{mode}_scaling_all_versions.png")
@@ -261,7 +273,6 @@ def plot_speedup_efficiency(summaries: list[dict[str, Any]], mode: str) -> None:
         print(f"No {mode} speedup baseline available; skipping speedup/efficiency plot.")
         return
     fig, (ax_speed, ax_eff) = plt.subplots(1, 2, figsize=(12, 4.8))
-    max_workers = max(p["workers"] for points in valid.values() for p in points)
     for key, points in valid.items():
         style = STYLE.get(key[0], {})
         workers = [p["workers"] for p in points]
@@ -272,12 +283,14 @@ def plot_speedup_efficiency(summaries: list[dict[str, Any]], mode: str) -> None:
                   "linewidth": 1.8, "label": label}
         ax_speed.plot(workers, speeds, **kwargs)
         ax_eff.plot(workers, efficiencies, **kwargs)
-    ax_speed.plot([1, max_workers], [1, max_workers], "k--", alpha=0.5, label="Ideal")
+    worker_ticks = sorted({p["workers"] for points in valid.values() for p in points})
+    ax_speed.plot(worker_ticks, worker_ticks, "k--", alpha=0.5, label="Ideal")
     ax_eff.axhline(1.0, color="k", linestyle="--", alpha=0.5, label="Ideal")
     ax_speed.set(title=f"{mode.title()} scaling: speedup", xlabel="Workers", ylabel="Speedup")
     ax_eff.set(title=f"{mode.title()} scaling: efficiency", xlabel="Workers", ylabel="Efficiency")
     for ax in (ax_speed, ax_eff):
-        ax.set_xticks(sorted({p["workers"] for points in valid.values() for p in points}))
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(worker_ticks, labels=[str(value) for value in worker_ticks])
         ax.grid(True, alpha=0.25)
         ax.legend(fontsize=7)
     save_figure(fig, f"{mode}_speedup_efficiency.png")
@@ -321,35 +334,47 @@ def plot_amdahl(summaries: list[dict[str, Any]]) -> None:
     plotted = False
     for key, points in groups.items():
         points = [p for p in points if math.isfinite(p["speedup"])]
-        if len(points) < 2:
+        # Amdahl's model predicts speedup >= 1. Skip NumPy series that slow down
+        # as workers increase, and partial series with too few points to fit robustly.
+        if len(points) < 3:
+            print(f"Amdahl fit skipped for {series_label(key)}: fewer than three worker counts.")
             continue
         workers = [p["workers"] for p in points]
         speedups = [p["speedup"] for p in points]
+        if any(value < 1.0 - 1e-8 for value in speedups):
+            print(f"Amdahl fit skipped for {series_label(key)}: observed slowdown is outside the basic Amdahl model.")
+            continue
         serial, rmse = fit_amdahl(workers, speedups)
         max_workers = max(workers)
-        dense_workers = np.linspace(1, max_workers, 300)
+        dense_workers = np.geomspace(1, max_workers, 300)
         curve = [1.0 / (serial + (1.0 - serial) / p) for p in dense_workers]
         style = STYLE.get(key[0], {})
         label = series_label(key)
         ax.scatter(workers, speedups, color=style.get("color"), marker=style.get("marker", "o"),
-                   label=f"{label}: measured")
-        ax.plot(dense_workers, curve, color=style.get("color"), alpha=0.75,
+                   label=f"{style.get('label', key[0])}: measured")
+        ax.plot(dense_workers, curve, color=style.get("color"), alpha=0.8, linewidth=1.8,
                 label=f"{style.get('label', key[0])}: fit f={serial:.4f}")
         fit_rows.append({"version": key[0], "replications": key[1], "calls_per_replication": key[2],
-                         "batch_size": key[3], "points_used": len(points),
+                         "batch_size": key[3], "node": key[4], "points_used": len(points),
                          "serial_fraction": serial, "amdahl_max_speedup": 1.0 / serial if serial > 0 else math.inf,
                          "rmse": rmse})
         plotted = True
     if not plotted:
         plt.close(fig)
-        print("Insufficient strong-scaling points for an Amdahl fit; skipping.")
+        print("No complete strong-scaling series met the Amdahl-fit checks; skipping.")
         return
-    ax.plot([1, max(p["workers"] for p in summaries)],
-            [1, max(p["workers"] for p in summaries)], "k--", alpha=0.3, label="Ideal")
-    ax.set(title="Amdahl's law: least-squares fit across all strong-scaling points",
+    max_workers = max(max(p["workers"] for p in points) for points in groups.values())
+    ideal_workers = np.geomspace(1, max_workers, 300)
+    ax.plot(ideal_workers, ideal_workers, "k--", alpha=0.35, label="Ideal")
+    ax.set(title="Amdahl's law: least-squares fits using every point in each eligible series",
            xlabel="Workers", ylabel="Speedup")
+    ax.set_xscale("log", base=2)
+    ax.set_xticks(sorted({p["workers"] for points in groups.values() for p in points}),
+                   labels=[str(value) for value in sorted({p["workers"] for points in groups.values() for p in points})])
+    ax.set_xlim(left=1)
+    ax.set_ylim(bottom=0)
     ax.grid(True, alpha=0.25)
-    ax.legend(fontsize=7)
+    ax.legend(fontsize=8)
     save_figure(fig, "amdahl_fit_all_points.png")
     write_rows(CSV_DIR / "amdahl_fit_summary.csv", fit_rows)
 
@@ -373,12 +398,18 @@ def plot_derived_parallel_overhead(summaries: list[dict[str, Any]]) -> None:
             ys.append(overhead)
             rows_out.append({"version": key[0], "workers": point["workers"],
                              "replications": key[1], "calls_per_replication": key[2],
-                             "batch_size": key[3], "parallel_overhead_seconds": overhead})
+                             "batch_size": key[3], "node": key[4],
+                             "parallel_overhead_seconds": overhead})
         if xs:
             ax.plot(xs, ys, marker=style.get("marker", "o"), color=style.get("color"),
                     label=series_label(key))
             plotted = True
     if plotted:
+        worker_ticks = sorted({point["workers"] for points in groups.values()
+                                for point in points if point["workers"] > 1})
+        ax.set_xscale("log", base=2)
+        ax.set_xticks(worker_ticks, labels=[str(value) for value in worker_ticks])
+        ax.axhline(0.0, color="grey", linestyle=":", alpha=0.6)
         ax.set(title="Derived strong-scaling overhead: T(p) − T(1)/p",
                xlabel="Workers", ylabel="Overhead (seconds)")
         ax.grid(True, alpha=0.25)
@@ -478,11 +509,12 @@ def plot_parameter_sweeps(primary: list[dict[str, Any]], sweep_rows: list[dict[s
             if len(by_chunk) < 2:
                 continue
             chunks = sorted(by_chunk)
+            positions = list(range(len(chunks)))
             med = [statistics.median(by_chunk[c]) for c in chunks]
             lo = [min(by_chunk[c]) for c in chunks]
             hi = [max(by_chunk[c]) for c in chunks]
-            ax.errorbar(chunks, med, yerr=[[m-l for m,l in zip(med,lo)],
-                                           [h-m for h,m in zip(hi,med)]],
+            ax.errorbar(positions, med, yerr=[[m-l for m,l in zip(med,lo)],
+                                               [h-m for h,m in zip(hi,med)]],
                         marker="o", capsize=4,
                         label=f"{key[0]}, workers={key[1]}, reps={key[2]}, calls={key[3]:,}")
             for c, m, l, h in zip(chunks, med, lo, hi):
@@ -492,7 +524,8 @@ def plot_parameter_sweeps(primary: list[dict[str, Any]], sweep_rows: list[dict[s
             plotted = True
         if plotted:
             ax.set(title="Chunk-size sweep (median runtime with min–max bars)",
-                   xlabel="Chunk size", ylabel="Median runtime (seconds)")
+                   xlabel="Chunk size (tested setting)", ylabel="Median runtime (seconds)")
+            ax.set_xticks(positions, labels=[str(value) for value in chunks])
             ax.grid(True, alpha=0.25)
             ax.legend(fontsize=8)
             save_figure(fig, "chunk_size_sweep.png")
@@ -525,15 +558,26 @@ def plot_parameter_sweeps(primary: list[dict[str, Any]], sweep_rows: list[dict[s
         ax.errorbar(batches, med, yerr=[[m-l for m,l in zip(med,lo)],
                                         [h-m for h,m in zip(hi,med)]],
                     marker="s", capsize=4,
-                    label=f"workers={key[0]}, reps={key[1]}, calls={key[2]:,}")
+                    label=f"{key[0]} workers")
         for b, m, l, h in zip(batches, med, lo, hi):
             batch_summary.append({"workers": key[0], "n_replications": key[1],
                                   "n_calls_per_replication": key[2], "batch_size": b,
                                   "median_s": m, "min_s": l, "max_s": h, "count": len(by_batch[b])})
         plotted = True
     if plotted:
-        ax.set(title="NumPy batch-size sweep (median runtime with min–max bars)",
+        node_map: dict[int, set[str]] = defaultdict(set)
+        for row in numpy_rows:
+            if row["batch_size"] > 0 and row["n_calls_per_replication"] == 30000:
+                node_map[row["batch_size"]].add(row.get("node", "unrecorded"))
+        node_note = "; ".join(
+            f"{batch}: {', '.join(sorted(nodes))}" for batch, nodes in sorted(node_map.items())
+        )
+        ax.set(title="NumPy batch-size sweep (exploratory, cross-node)",
                xlabel="Batch size", ylabel="Median runtime (seconds)")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([8, 32, 128, 512], labels=["8", "32", "128", "512"])
+        ax.text(0.01, -0.22, f"Nodes by batch size: {node_note}. Cross-node results are exploratory, not a controlled comparison.",
+                transform=ax.transAxes, fontsize=8, va="top", wrap=True)
         ax.grid(True, alpha=0.25)
         ax.legend(fontsize=8)
         save_figure(fig, "batch_size_sweep.png")
@@ -565,14 +609,59 @@ def plot_erlang_validation() -> None:
     ax.errorbar(agents, simulation,
                 yerr=[[m-l for m,l in zip(simulation,lower)],
                       [h-m for h,m in zip(upper,simulation)]],
-                fmt="o", capsize=4, label="Simulation mean (95% CI)")
-    ax.plot(agents, theoretical, "s--", label="Erlang C theoretical")
+                fmt="o", markersize=4, capsize=4, zorder=3,
+                label="Simulation mean (95% CI)")
+    ax.plot(agents, theoretical, "s--", markerfacecolor="none", markersize=7,
+            zorder=2, label="Erlang C theoretical")
     ax.axhline(0.8, color="grey", linestyle=":", label="80% target")
     ax.set(title="Erlang C analytical validation", xlabel="Number of agents",
            ylabel="Calls answered within 30 seconds", ylim=(0, 1.02))
     ax.grid(True, alpha=0.25)
     ax.legend()
     save_figure(fig, "erlang_c_validation.png")
+
+
+
+
+def plot_staffing() -> None:
+    path = CSV_DIR / "staffing.csv"
+    if not path.exists():
+        print("No staffing.csv found; staffing plot skipped.")
+        return
+    rows = read_csv(path)
+    rows = [r for r in rows if math.isfinite(as_float(r.get("service_level")))
+            and as_int(r.get("n_agents")) > 0]
+    if not rows:
+        print("staffing.csv has no usable rows; staffing plot skipped.")
+        return
+    rows.sort(key=lambda r: as_int(r["n_agents"]))
+    agents = [as_int(r["n_agents"]) for r in rows]
+    simulated = [as_float(r["service_level"]) for r in rows]
+    theoretical = [as_float(r.get("erlang_c_service_level")) for r in rows]
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.plot(agents, simulated, marker="o", linewidth=1.8, label="Simulation")
+    valid_theory = [(a, v) for a, v in zip(agents, theoretical) if math.isfinite(v)]
+    if valid_theory:
+        ax.plot([x[0] for x in valid_theory], [x[1] for x in valid_theory],
+                marker="s", markerfacecolor="none", markersize=7,
+                linestyle="--", linewidth=1.5, label="Erlang C")
+    ax.axhline(0.8, color="grey", linestyle=":", label="80% target")
+    meets = [a for a, value in zip(agents, simulated) if value >= 0.8]
+    if meets:
+        minimum = min(meets)
+        ax.axvline(minimum, color="grey", linestyle="--", alpha=0.5)
+        ax.annotate(f"Minimum observed: {minimum} agents",
+                    xy=(minimum, simulated[agents.index(minimum)]),
+                    xytext=(6.3, 0.95), textcoords="data", fontsize=9,
+                    arrowprops={"arrowstyle": "->", "color": "grey", "lw": 0.8})
+    ax.set(title="Staffing search: minimum agents for the 80% service target",
+           xlabel="Agents per shift", ylabel="Calls answered within 30 seconds", ylim=(0, 1.02))
+    ax.set_xticks(agents)
+    ax.text(0.02, 0.06, "1–6 agents: unstable queue", transform=ax.transAxes,
+            fontsize=8, color="dimgray")
+    ax.grid(True, alpha=0.25)
+    ax.legend()
+    save_figure(fig, "staffing_service_level.png")
 
 
 def main() -> None:
@@ -592,6 +681,7 @@ def main() -> None:
     plot_parameter_sweeps(primary, sweeps)
     plot_measured_overhead()
     plot_erlang_validation()
+    plot_staffing()
     print("Analysis complete. Missing experiments were skipped, not fabricated.")
 
 
