@@ -12,4 +12,6 @@ Independent worker diagnostics showed that reducing the chunk size from 18 to 5 
 
 Very small chunks can introduce additional scheduling overhead, while larger chunks limit dynamic redistribution. Chunk size 5 provided the best observed balance for this workload, although overlapping runtime distributions and shared-node contention prevent claiming a universal optimum.
 
-Cluster evidence: Slurm jobs 41972 and 41985.
+A supplementary full-workload NumPy benchmark used batch size 512 with five measurements per worker count. Median runtimes were 39.86 seconds with one worker and 35.83 seconds with two, compared with a sequential reference of 660.11 seconds measured within the same job. The two-worker configuration achieved an 18.42x speedup, with all outputs matching the sequential reference.
+
+Cluster evidence: Slurm jobs 41972, 41985 and 43528.
