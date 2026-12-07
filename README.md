@@ -1,6 +1,6 @@
 # Call-Centre Staffing Simulation
 
-**Group 4:** Leyre Agudo, Sergio de los Reyes, Nadia Gherab, David Villegas, Harutyun Yeranyan, and Jin Hui Zhao Ye .
+**Group 4:** Leyre Agudo, Sergio de los Reyes, Nadia Gherab, David Villegas, Harutyun Yeranyan, and Jin Hui Zhao Ye.
 
 **Research question:** How many call-centre agents per shift are needed to answer at least 80% of calls within 30 seconds, using the fewest agents possible?
 
@@ -35,7 +35,7 @@ The current model assumes a constant arrival rate. It does **not** implement hou
 | Sequential reference | `src/baseline.py`, `src/sim_core.py` | Event-by-event simulation; correctness reference |
 | Process pool | `src/parallel_pool.py` | Independent replications distributed with `ProcessPoolExecutor` |
 | NumPy | `src/parallel_numpy.py` | Vectorised batches across independent replications; batches can be distributed with `ThreadPoolExecutor` |
-| Cython | `src/parallel_cython.py`, `src/sim_cython.pyx` | Compiled event-simulation kernel; the benchmark uses the configured default backend |
+| Cython | `src/parallel_cython.py`, `src/sim_cython.pyx` | Compiled event-simulation kernel; supports both process-pool and GIL-releasing thread backends |
 
 ## Repository structure
 
@@ -49,34 +49,43 @@ ospc-project/
 │   └── make_figures.py
 ├── jobs/
 │   ├── benchmark.sbatch
-│   └── smoke.sbatch
+│   ├── characterize.sbatch
+│   ├── numpy_full_comparison.sbatch
+│   ├── smoke.sbatch
+│   └── staffing.sbatch
 ├── report/
 │   └── sections/
 ├── runs/
 │   ├── benchmark.py
-│   └── erlang_validation.py
+│   ├── erlang_validation.py
+│   ├── profile_baseline.py
+│   └── staffing.py
 ├── src/
-│   ├── __init__.py
 │   ├── baseline.py
 │   ├── data_gen.py
 │   ├── metrics.py
-│   ├── parallel_pool.py
-│   ├── parallel_numpy.py
 │   ├── parallel_cython.py
+│   ├── parallel_numpy.py
+│   ├── parallel_pool.py
 │   ├── sim_core.py
-│   └── sim_cython.pyx
+│   ├── sim_cython.pyx
+│   └── __init__.py
 ├── tests/
 │   ├── test_correctness.py
 │   ├── test_cython.py
 │   ├── test_leyre_equivalence.py
 │   └── test_metrics.py
 └── results/
+    ├── characterization/
     ├── csv/
     ├── logs/
-    └── plots/
+    ├── plots/
+    ├── chunk_sweep.sbatch
+    ├── chunk_diagnostics.sbatch
+    └── chunk_diagnostics_41985.jsonl
 ```
 
-`results/chunk_sweep.sbatch` is also present in the repository as a separate helper for the chunk-size experiment. Check its environment activation path and its owner's latest changes before using it.
+The `results/` directory retains raw CSVs, logs, plots, and the one-off chunk-diagnostic scripts used for the recorded experiments. Generated build files and local virtual environments are not part of the repository.
 
 ## Cluster setup (IE University)
 
@@ -139,7 +148,7 @@ sinfo -o "%P %a %l %D"
 squeue -u "$USER"
 ```
 
-The cluster limit is 64 Slurm CPUs (32 physical cores plus hardware threads). Stop the JupyterLab server before submitting large jobs, as the interactive server uses CPUs under your account's allocation. Do not submit duplicate jobs while an earlier job is queued or running.
+The benchmark jobs request up to 64 Slurm CPUs. The recorded nodes report two hardware threads per core; the exact physical-core mapping for each Slurm allocation is not recorded in the CSVs, so interpret worker counts alongside the node and load metadata. Stop the JupyterLab server before submitting large jobs, as the interactive server uses CPUs under your account's allocation. Do not submit duplicate jobs while an earlier job is queued or running.
 
 ### Benchmark command-line options
 
@@ -171,7 +180,7 @@ Hold the total workload fixed at 2,400 replications with 300,000 calls per repli
 ```bash
 sbatch jobs/benchmark.sbatch \
   --version pool --mode strong \
-  --workers 1 2 4 8 16 32 \
+  --workers 1 2 4 8 16 32 64 \
   --replications 2400 --calls 300000 --reps 5 --tag cluster
 ```
 
@@ -182,7 +191,7 @@ Keep 60 replications per worker, with 300,000 calls per replication:
 ```bash
 sbatch jobs/benchmark.sbatch \
   --version pool --mode weak \
-  --workers 1 2 4 8 16 32 \
+  --workers 1 2 4 8 16 32 64 \
   --replications-per-worker 60 --calls 300000 --reps 5 --tag cluster
 ```
 
@@ -193,7 +202,7 @@ Use the same workload definition and record the batch size:
 ```bash
 sbatch jobs/benchmark.sbatch \
   --version numpy --mode both \
-  --workers 1 2 4 8 16 32 \
+  --workers 1 2 4 8 16 32 64 \
   --replications 2400 --replications-per-worker 60 \
   --calls 300000 --reps 5 --batch-size 32 --tag cluster
 ```
@@ -203,7 +212,7 @@ sbatch jobs/benchmark.sbatch \
 ```bash
 sbatch jobs/benchmark.sbatch \
   --version cython --mode both \
-  --workers 1 2 4 8 16 32 \
+  --workers 1 2 4 8 16 32 64 \
   --replications 2400 --replications-per-worker 60 \
   --calls 300000 --reps 5 --tag cluster
 ```
@@ -223,18 +232,34 @@ It writes separate `overhead_pool_*.csv` and `overhead_datagen_*.csv` files. Thi
 
 ### Chunk-size and batch-size sweeps
 
-Run each value with the same worker count, workload, seed, and repetition count so the comparison is fair. For example, submit separate NumPy jobs for each batch size:
+The archived NumPy batch-size sweep (jobs 42758–42761) used separate allocations on different nodes. It is useful for exploration, but it does not isolate batch size from node and load differences. For a controlled retest, put all four runs in **one Slurm job** so they execute sequentially on the same allocated node. For example, save the following as `jobs/numpy_batch_sweep.sbatch` and submit it once with `sbatch jobs/numpy_batch_sweep.sbatch`:
 
 ```bash
+#!/bin/bash
+#SBATCH --job-name=numpy-batch-sweep
+#SBATCH --partition=cpu
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=64
+#SBATCH --mem=8G
+#SBATCH --time=12:00:00
+#SBATCH --output=results/logs/%x-%j.out
+
+set -euo pipefail
+cd "$SLURM_SUBMIT_DIR"
+source "$HOME/venv/bin/activate"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+
 for batch in 8 32 128 512; do
-  sbatch jobs/benchmark.sbatch \
-    --version numpy --mode strong --workers 32 \
-    --replications 2400 --calls 300000 --reps 5 \
-    --batch-size "$batch" --tag batch_sweep
- done
+  python -u runs/benchmark.py \
+    --version numpy --mode strong --workers 1 2 4 8 16 32 \
+    --replications 2400 --calls 30000 --reps 5 \
+    --batch-size "$batch" --seed 42 --tag "batch_sweep_${batch}"
+done
 ```
 
-For process-pool chunk-size measurements, use the team's `results/chunk_sweep.sbatch` helper after its owner has confirmed that its environment path and options match the current cluster setup. The assigned chunk values are 1, 2, 5, 10, 19 (the existing default), and approximately `n_replications / workers`. Do not run that helper unchanged if it still activates the old `~/ospc-venv` environment; the shared environment used by the current job scripts is `~/venv`.
+Each batch setting is written to its own CSV because the tag includes the batch size. Create `results/logs/` before submitting the job. The same allocation and fixed workload make this a fairer comparison, although the order of the four configurations can still interact with changing node load.
+
+For process-pool chunk-size measurements, use `results/chunk_sweep.sbatch`; `results/chunk_diagnostics.sbatch` reproduces the separate worker-diagnostics experiment and expects the recorded `results/csv/chunk_sweep_41972.csv` input. Both helper scripts use the same `~/venv` environment as the main job scripts. The tested chunk values were 1, 2, 5, 10, 18, 19 (the prior default), and 75.
 
 
 #### Recorded process-pool chunk-size sweep
@@ -255,8 +280,14 @@ was timed five times.
 
 Chunk size 5 produced the lowest median runtime among the seven
 tested values. This is the best observed configuration in this sweep,
-not a universal optimum. A comparable multi-value NumPy batch-size
-sweep was not available and is not reported as completed.
+not a universal optimum. The separate worker diagnostics showed that
+the median replication active fraction rose from 90.23% at chunk size
+18 to 96.96% at chunk size 5, while the median maximum completion gap
+fell from 5.62 to 2.01 seconds. This active fraction describes how long
+replications remained active; it is not a measurement of hardware CPU
+utilization. A four-value NumPy batch-size sweep is also available,
+but it used separate allocations on different nodes and is therefore
+treated as exploratory rather than a controlled comparison.
 
 ## Monitoring and inspecting jobs
 
@@ -278,17 +309,39 @@ python analysis/make_figures.py
 
 The analysis script reads available experiment CSVs and writes plots under `results/plots/` and summary tables under `results/csv/`. It covers:
 
-- Strong- and weak-scaling runtime plots using medians and min–max bars.
-- Speedup and parallel efficiency.
-- Least-squares Amdahl fitting using available strong-scaling points.
-- Chunk-size and NumPy batch-size comparisons when sweep data exists.
+- Strong- and weak-scaling runtime plots using medians and min–max bars on a logarithmic y-axis, so both the pool and faster Cython runs remain visible.
+- Speedup and parallel efficiency, with batch size and node labels retained for NumPy series.
+- Least-squares Amdahl fits for complete series with at least three worker counts and no measured slowdown; every point in each eligible series is used.
+- Chunk-size and NumPy batch-size comparisons when sweep data exists (the NumPy sweep is marked as cross-node and exploratory).
 - Derived parallel overhead from strong-scaling measurements.
 - Direct process-pool startup/shutdown and data-generation overhead when their CSVs exist.
-- Erlang C versus simulation validation when its CSV exists.
+- Erlang C versus simulation validation and the staffing-search service-level plot when their CSVs exist.
 
 Smoke-test and validation-tagged CSVs are excluded from primary performance summaries. Missing experiments are reported and skipped rather than replaced with invented measurements. If an experiment's plot is absent, check that its CSV exists and uses the expected columns.
 
 For strong scaling, speedup is `T(1)/T(p)` and efficiency is speedup divided by `p`. For weak scaling, the workload grows proportionally with workers; scaled speedup is `p × T(1)/T(p)` and weak-scaling efficiency is `T(1)/T(p)`.
+
+## Generated result figures
+
+The main figures are regenerated from the raw CSV files by `python analysis/make_figures.py`:
+
+![Strong-scaling runtime comparison](results/plots/strong_scaling_all_versions.png)
+
+![Strong-scaling speedup and efficiency](results/plots/strong_speedup_efficiency.png)
+
+![Weak-scaling runtime comparison](results/plots/weak_scaling_all_versions.png)
+
+![Amdahl fits using all eligible worker-count points](results/plots/amdahl_fit_all_points.png)
+
+![Staffing search and 80% target](results/plots/staffing_service_level.png)
+
+![Process-pool chunk-size sweep](results/plots/chunk_size_sweep.png)
+
+![Exploratory NumPy batch-size sweep](results/plots/batch_size_sweep.png)
+
+![Erlang C analytical validation](results/plots/erlang_c_validation.png)
+
+The historical `strong_scaling_cluster.png` and `weak_scaling_cluster.png` files are retained as process-pool-only plots from the earlier dataset. Use the `*_all_versions.png` files above for the current multi-implementation comparison.
 
 ## Erlang C analytical validation
 
@@ -342,11 +395,12 @@ PR #17 (Slurm job 41989) has now been merged. Its additional measurements are pr
 ### Additional process-pool cluster run (Slurm job 41989)
 
 The additional results were produced on node `julia` with a 64-CPU
-request and 32 real CPU cores. Five timed repetitions were performed
-at each worker count from 1 to 64.
+Slurm request (AMD EPYC 9745 host, two hardware threads per core).
+The exact physical-core mapping for the allocation was not recorded.
+Five timed repetitions were performed at each worker count from 1 to 64.
 
 Every run matched the sequential result, and the log contained no
-WARNING messages. The reported node load1 ranged from 130 to 190
+WARNING messages. The recorded node load1 ranged from approximately 98.8 to 189.5
 on the shared node, which is an important limitation when interpreting
 the timings.
 
@@ -367,9 +421,10 @@ The total workload remains fixed at 2,400 replications with
 
 The fastest configuration was 32 workers. Increasing to 64 workers
 increased median runtime from 59.69 to 74.42 seconds. The loss of
-performance is consistent with contention when using more workers
-than the 32 real CPU cores, although the high shared-node load is
-also an important confounding factor.
+performance may reflect CPU contention or oversubscription at the
+64-worker setting. However, the allocation's exact physical-core
+binding was not recorded, and the high shared-node load is a major
+confounding factor; the data does not establish a single cause.
 
 #### Weak scaling
 
@@ -397,23 +452,101 @@ and discussion. They were conducted under different cluster and
 node-load conditions, so their timings are not a controlled
 hardware-only comparison.
 
-## Current status (5 December 2026)
+### Cython strong and weak scaling (Slurm jobs 43255 and 43256)
+
+The Cython kernel was benchmarked on node `fortran` (AMD EPYC 9755) using its process-pool backend, the same 2,400 × 300,000-call strong-scaling workload, and 60 replications per worker for weak scaling. Each worker count had five timed repetitions; all measured results matched the sequential reference. The optional GIL-releasing thread backend is implemented but was not used for these cluster measurements.
+
+#### Strong scaling
+
+| Workers | Median runtime (s) | Speedup | Efficiency |
+|---:|---:|---:|---:|
+| 1 | 14.286 | 1.00× | 100.0% |
+| 2 | 7.203 | 1.98× | 99.2% |
+| 4 | 3.715 | 3.85× | 96.1% |
+| 8 | 1.847 | 7.73× | 96.7% |
+| 16 | 1.135 | 12.59× | 78.7% |
+| 32 | 0.693 | 20.61× | 64.4% |
+| 64 | 0.541 | 26.42× | 41.3% |
+
+The Cython runtime decreases throughout the measured range. Efficiency declines at higher worker counts, but the measured 64-worker speedup is 26.42×.
+
+#### Weak scaling
+
+| Workers | Total replications | Median runtime (s) | Scaled speedup | Efficiency |
+|---:|---:|---:|---:|---:|
+| 1 | 60 | 0.372 | 1.00× | 100.0% |
+| 2 | 120 | 0.375 | 1.98× | 99.2% |
+| 4 | 240 | 0.379 | 3.92× | 98.1% |
+| 8 | 480 | 0.384 | 7.75× | 96.9% |
+| 16 | 960 | 0.499 | 11.92× | 74.5% |
+| 32 | 1,920 | 0.540 | 22.02× | 68.8% |
+| 64 | 3,840 | 0.755 | 31.48× | 49.2% |
+
+Runtime remains close to constant through eight workers, then rises as the workload increases. The 64-worker median is 0.755 seconds, compared with 0.372 seconds at one worker.
+
+### NumPy experiments (Slurm jobs 42758–42761 and 43528)
+
+Four batch sizes (8, 32, 128 and 512) were tested with 2,400 replications, 30,000 calls per replication, worker counts 1–32, and five timed repetitions per worker count. These were separate jobs on different nodes: batch 8 and 128 on `julia` (AMD EPYC 9745), batch 32 on `fortran` (AMD EPYC 9755), and batch 512 on `haskell` (AMD EPYC 9755). The recorded load also varied. The chart is therefore exploratory and **must not be used to claim that one batch size is definitively faster** than another. A controlled retest would need all batch sizes on the same node under comparable load.
+
+A separate full-workload comparison (job 43528) used batch size 512, 2,400 replications and 300,000 calls per replication on `fortran`. It measured five repetitions at one and two workers:
+
+| Configuration | Median runtime (s) | Speedup versus sequential reference |
+|---|---:|---:|
+| Sequential reference | 660.105 | 1.00× |
+| NumPy, 1 worker | 39.862 | 16.56× |
+| NumPy, 2 workers | 35.830 | 18.42× |
+
+All ten NumPy outputs matched the sequential reference. This is a useful full-workload comparison, but only two worker counts were measured; it is **not a complete NumPy scaling curve**, and no NumPy weak-scaling dataset is included in this snapshot.
+
+### Amdahl fits across the measured points
+
+`analysis/make_figures.py` fits Amdahl's model separately to each eligible strong-scaling series, using every available worker-count point in that series. The current fits are:
+
+| Dataset | Points used | Fitted serial fraction | Theoretical maximum speedup | RMSE |
+|---|---:|---:|---:|---:|
+| Archived process pool | 6 (1–32 workers) | 3.85% | 26.00× | 0.336 |
+| Process pool, job 41989 | 7 (1–64 workers) | 5.86% | 17.08× | 1.594 |
+| Cython, job 43255 | 7 (1–64 workers) | 2.14% | 46.67× | 0.698 |
+
+The job 41989 fit includes all seven observations, including the 64-worker slowdown. NumPy's batch-sweep series are not fitted: several measured speedups are below 1, while the basic Amdahl model cannot represent a slowdown caused by parallel overhead or contention. The full-workload NumPy comparison has only two worker counts, so it is too sparse for a useful fit. These fitted serial fractions are descriptive parameters of the measured curves, not direct measurements of the code's literal serial fraction.
+
+### Staffing search and Erlang C cross-check (Slurm job 43260)
+
+The staffing search used 2,400 replications × 300,000 calls per replication, with the same random seed for each agent count. It stopped at the first count meeting the 80% target:
+
+| Agents | Simulated service level | Erlang C service level | Meets 80% target? |
+|---:|---:|---:|:---:|
+| 7 | 48.04% | 48.04% | No |
+| 8 | 74.42% | 74.42% | No |
+| 9 | 88.11% | 88.11% | Yes |
+
+Nine agents are therefore the minimum for the stated constant-rate workload. The independent Erlang C validation in `results/csv/erlang_validation.csv` also found that the theoretical values for 7–12 agents fell inside the simulation's 95% confidence intervals. The result is conditional on the M/M/c assumptions; it is not an intraday staffing schedule.
+
+### Sequential-baseline characterization (Slurm job 42735)
+
+The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one allocated CPU and used 370 MB peak resident memory. User time was 1,336 seconds and CPU use was 99%, supporting the conclusion that this implementation is CPU-bound rather than I/O-bound. The node's starting load average was 104.7, so this single characterization run should not be treated as a clean cross-node timing baseline.
+
+## Current status (7 December 2026)
 
 - [x] Sequential M/M/c simulation and correctness reference.
 - [x] Process-pool, NumPy-batched, and Cython implementations.
-- [x] Automated correctness tests, including Cython and Erlang C checks.
-- [x] Erlang C analytical validation for the stated constant-rate assumptions.
+- [x] Automated correctness/equivalence tests, including Cython and Erlang C checks.
+- [x] Erlang C analytical validation and simulation-based staffing search (nine agents meet the 80% target; eight do not).
 - [x] Archived process-pool strong- and weak-scaling dataset (1–32 workers).
-- [x] Additional process-pool cluster results from PR #17, job 41989 (1–64 workers).
+- [x] Additional process-pool strong- and weak-scaling results from job 41989 (1–64 workers).
+- [x] Cython strong- and weak-scaling results from jobs 43255 and 43256 (1–64 workers).
+- [x] NumPy batch-size sweep for four batch settings (8, 32, 128, 512), with cross-node comparability caveat.
+- [x] NumPy full-workload comparison at one and two workers (job 43528); broader strong and weak scaling remains incomplete.
+- [x] Process-pool chunk-size sweep and separate worker diagnostics (jobs 41972 and 41985).
+- [x] Analysis figures and summary tables regenerated from the available CSVs.
 - [x] Cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
-- [x] Small cluster validation: job 42289 completed successfully using a four-CPU override.
-- [x] Analysis figures and summary tables regenerated using available timing data.
-- [x] Process-pool chunk-size sweep completed (seven configurations, five repetitions each).
-- [ ] Collect full NumPy and Cython cluster-scaling measurements.
-- [ ] Complete a comparable NumPy batch-size sweep.
-- [ ] Collect directly measured process-pool and data-generation overhead.
-- [ ] Complete all individual report sections and assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
+- [x] Small benchmark-wrapper validation: job 42289 completed successfully using a four-CPU override.
+- [ ] Collect a controlled NumPy strong-scaling curve at the full workload and a NumPy weak-scaling curve.
+- [ ] Collect directly measured process-pool startup/shutdown and data-generation overhead (the current overhead figure is derived from scaling runtimes).
+- [ ] Complete the two report sections not yet present (`David` and `Nadia`) and assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
+- [ ] Complete the remaining AI-use entries (`Leyre`, `David`, `Nadia`) and verify the Copilot co-author list against Git history.
 - [ ] Run the fresh-clone reproducibility check on the cluster with Leyre.
+- [ ] Prepare the final presentation slides and check consistency with the report.
 
 ## AI-use acknowledgement
 
