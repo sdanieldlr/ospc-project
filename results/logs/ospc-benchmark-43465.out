@@ -1,0 +1,25 @@
+=== OSPC benchmark ===
+host: fortran
+start: 2026-12-07T11:57:17+01:00
+cpus: 8
+job: 43465
+CPU(s):                                  512
+Model name:                              AMD EPYC 9755 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      53%
+Arguments: --version numpy --mode strong --workers 1 2 --replications 2400 --calls 300000 --reps 5 --batch-size 512 --tag best_full
+[numpy strong] workers=  1 rep=1/5 time=39.645s
+[numpy strong] workers=  1 rep=2/5 time=39.634s
+[numpy strong] workers=  1 rep=3/5 time=39.198s
+[numpy strong] workers=  1 rep=4/5 time=39.464s
+[numpy strong] workers=  1 rep=5/5 time=39.517s
+[numpy strong] workers=  1 median=39.517s
+[numpy strong] workers=  2 rep=1/5 time=25.723s
+[numpy strong] workers=  2 rep=2/5 time=25.122s
+[numpy strong] workers=  2 rep=3/5 time=38.761s
+[numpy strong] workers=  2 rep=4/5 time=27.572s
+[numpy strong] workers=  2 rep=5/5 time=28.243s
+[numpy strong] workers=  2 median=27.572s
+saved /home/pc88/ospc-project/results/csv/strong_numpy_best_full_43465.csv
+end: 2026-12-07T12:15:03+01:00

@@ -1,0 +1,10 @@
+/var/spool/slurmd/job43466/slurm_script: 4: source: not found
+{
+  "n_replications": 2400,
+  "n_calls": 720000000,
+  "n_agents": 9,
+  "answered_within_target": 634417072,
+  "service_level": 0.8811348222222222,
+  "average_wait_sec": 11.760867495616717,
+  "elapsed_sec": 1062.804
+}
