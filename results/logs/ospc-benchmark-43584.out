@@ -1,0 +1,54 @@
+=== OSPC benchmark ===
+host: julia
+start: 2026-12-07T18:36:05+01:00
+cpus: 64
+job: 43584
+CPU(s):                                  512
+Model name:                              AMD EPYC 9745 128-Core Processor
+Thread(s) per core:                      2
+Socket(s):                               2
+CPU(s) scaling MHz:                      55%
+Arguments: --mode overhead --workers 1 2 4 8 16 32 64 --replications 2400 --calls 300000 --reps 5 --datagen-sample 10 --tag cluster
+[overhead pool] workers=  1 rep=1/5 startup=0.003s shutdown=0.001s
+[overhead pool] workers=  1 rep=2/5 startup=0.002s shutdown=0.001s
+[overhead pool] workers=  1 rep=3/5 startup=0.002s shutdown=0.001s
+[overhead pool] workers=  1 rep=4/5 startup=0.002s shutdown=0.001s
+[overhead pool] workers=  1 rep=5/5 startup=0.002s shutdown=0.001s
+[overhead pool] workers=  2 rep=1/5 startup=0.003s shutdown=0.002s
+[overhead pool] workers=  2 rep=2/5 startup=0.003s shutdown=0.002s
+[overhead pool] workers=  2 rep=3/5 startup=0.003s shutdown=0.002s
+[overhead pool] workers=  2 rep=4/5 startup=0.003s shutdown=0.002s
+[overhead pool] workers=  2 rep=5/5 startup=0.003s shutdown=0.002s
+[overhead pool] workers=  4 rep=1/5 startup=0.004s shutdown=0.002s
+[overhead pool] workers=  4 rep=2/5 startup=0.004s shutdown=0.002s
+[overhead pool] workers=  4 rep=3/5 startup=0.004s shutdown=0.002s
+[overhead pool] workers=  4 rep=4/5 startup=0.004s shutdown=0.002s
+[overhead pool] workers=  4 rep=5/5 startup=0.004s shutdown=0.002s
+[overhead pool] workers=  8 rep=1/5 startup=0.006s shutdown=0.002s
+[overhead pool] workers=  8 rep=2/5 startup=0.007s shutdown=0.002s
+[overhead pool] workers=  8 rep=3/5 startup=0.006s shutdown=0.002s
+[overhead pool] workers=  8 rep=4/5 startup=0.005s shutdown=0.002s
+[overhead pool] workers=  8 rep=5/5 startup=0.006s shutdown=0.002s
+[overhead pool] workers= 16 rep=1/5 startup=0.009s shutdown=0.002s
+[overhead pool] workers= 16 rep=2/5 startup=0.010s shutdown=0.002s
+[overhead pool] workers= 16 rep=3/5 startup=0.010s shutdown=0.002s
+[overhead pool] workers= 16 rep=4/5 startup=0.010s shutdown=0.003s
+[overhead pool] workers= 16 rep=5/5 startup=0.010s shutdown=0.003s
+[overhead pool] workers= 32 rep=1/5 startup=0.020s shutdown=0.004s
+[overhead pool] workers= 32 rep=2/5 startup=0.019s shutdown=0.004s
+[overhead pool] workers= 32 rep=3/5 startup=0.020s shutdown=0.004s
+[overhead pool] workers= 32 rep=4/5 startup=0.019s shutdown=0.004s
+[overhead pool] workers= 32 rep=5/5 startup=0.020s shutdown=0.004s
+[overhead pool] workers= 64 rep=1/5 startup=0.038s shutdown=0.006s
+[overhead pool] workers= 64 rep=2/5 startup=0.039s shutdown=0.007s
+[overhead pool] workers= 64 rep=3/5 startup=0.041s shutdown=0.007s
+[overhead pool] workers= 64 rep=4/5 startup=0.040s shutdown=0.007s
+[overhead pool] workers= 64 rep=5/5 startup=0.043s shutdown=0.007s
+saved /home/pc12/ospc-project/results/csv/overhead_pool_cluster_43584.csv
+[overhead datagen] rep=1/5 0.088s per replication -> about 210.1s for 2400 replications
+[overhead datagen] rep=2/5 0.086s per replication -> about 206.9s for 2400 replications
+[overhead datagen] rep=3/5 0.086s per replication -> about 207.1s for 2400 replications
+[overhead datagen] rep=4/5 0.086s per replication -> about 207.0s for 2400 replications
+[overhead datagen] rep=5/5 0.086s per replication -> about 206.6s for 2400 replications
+saved /home/pc12/ospc-project/results/csv/overhead_datagen_cluster_43584.csv
+end: 2026-12-07T18:36:13+01:00

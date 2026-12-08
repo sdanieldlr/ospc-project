@@ -1,0 +1,4 @@
+JobID           JobName      State    Elapsed  AllocCPUS     ReqMem     MaxRSS ExitCode 
+------------ ---------- ---------- ---------- ---------- ---------- ---------- -------- 
+41989        ospc-benc+  COMPLETED   04:29:10         64         8G                 0:0 
+41989.batch       batch  COMPLETED   04:29:10         64             11050180K      0:0 
