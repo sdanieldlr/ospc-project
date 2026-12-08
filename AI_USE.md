@@ -24,7 +24,7 @@ Claude Code (Anthropic) was used to write the Cython kernel (`src/sim_cython.pyx
 
 ### Nadia Gherab
 
-_To be completed by Nadia from her own PR notes._
+Claude (Anthropic) was used to write the upgraded benchmark script (`runs/benchmark.py`: `--version`, `--chunksize` and `--batch-size`, the common CSV columns and the overhead mode), to guide the Git, GitHub and Slurm workflow on the cluster, to help interpret the scaling results and to draft my report section. I ran every command myself on the IE cluster, checked the CSV columns against the common rules, and corrected setup problems along the way (activating the virtual environment, setting my Git author identity, and creating a GitHub token with the missing repo scope). I checked each number in my report section against the CSV files and fixed three wording errors in the first draft. The measurements come from Slurm jobs 41989 (pool strong and weak scaling) and 43584 (overhead); every run in job 41989 matched the sequential reference with no mismatch warnings in the log, and the memory figure comes from `results/logs/sacct_41989.txt`.
 
 ### David Villegas
 
