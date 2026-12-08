@@ -259,7 +259,7 @@ done
 
 Each batch setting is written to its own CSV because the tag includes the batch size. Create `results/logs/` before submitting the job. The same allocation and fixed workload make this a fairer comparison, although the order of the four configurations can still interact with changing node load.
 
-For process-pool chunk-size measurements, use `results/chunk_sweep.sbatch`; `results/chunk_diagnostics.sbatch` reproduces the separate worker-diagnostics experiment and expects the recorded `results/csv/chunk_sweep_41972.csv` input. Both helper scripts use the same `~/venv` environment as the main job scripts. The tested chunk values were 1, 2, 5, 10, 18, 19 (the prior default), and 75.
+For process-pool chunk-size measurements, use `results/chunk_sweep.sbatch`; `results/chunk_diagnostics.sbatch` reproduces the separate worker-diagnostics experiment and expects the recorded `results/csv/chunk_sweep_41972.csv` input. The chunk experiment scripts activate `~/ospc-venv`. Adjust the activation path if your environment is named `~/venv`. The tested chunk values were 1, 2, 5, 10, 18 (the original default), 19, and 75.
 
 
 #### Recorded process-pool chunk-size sweep
@@ -319,7 +319,7 @@ The analysis script reads available experiment CSVs and writes plots under `resu
 
 Smoke-test and validation-tagged CSVs are excluded from primary performance summaries. Missing experiments are reported and skipped rather than replaced with invented measurements. If an experiment's plot is absent, check that its CSV exists and uses the expected columns.
 
-For strong scaling, speedup is `T(1)/T(p)` and efficiency is speedup divided by `p`. For weak scaling, the workload grows proportionally with workers; scaled speedup is `p × T(1)/T(p)` and weak-scaling efficiency is `T(1)/T(p)`.
+For within-implementation strong scaling, speedup is `T(1)/T(p)` and efficiency is speedup divided by `p`. This uses the one-worker runtime of the same implementation, not the genuine sequential reference. Speedups against the sequential reference are reported separately. For weak scaling, the workload grows proportionally with workers; scaled speedup is `p × T(1)/T(p)` and weak-scaling efficiency is `T(1)/T(p)`.
 
 ## Generated result figures
 
@@ -484,7 +484,7 @@ The Cython runtime decreases throughout the measured range. Efficiency declines 
 
 Runtime remains close to constant through eight workers, then rises as the workload increases. The 64-worker median is 0.755 seconds, compared with 0.372 seconds at one worker.
 
-### NumPy experiments (Slurm jobs 42758–42761 and 43528)
+### NumPy experiments (Slurm jobs 42758–42761, 43465 and 43528)
 
 Four batch sizes (8, 32, 128 and 512) were tested with 2,400 replications, 30,000 calls per replication, worker counts 1–32, and five timed repetitions per worker count. These were separate jobs on different nodes: batch 8 and 128 on `julia` (AMD EPYC 9745), batch 32 on `fortran` (AMD EPYC 9755), and batch 512 on `haskell` (AMD EPYC 9755). The recorded load also varied. The chart is therefore exploratory and **must not be used to claim that one batch size is definitively faster** than another. A controlled retest would need all batch sizes on the same node under comparable load.
 
@@ -496,7 +496,35 @@ A separate full-workload comparison (job 43528) used batch size 512, 2,400 repli
 | NumPy, 1 worker | 39.862 | 16.56× |
 | NumPy, 2 workers | 35.830 | 18.42× |
 
-All ten NumPy outputs matched the sequential reference. This is a useful full-workload comparison, but only two worker counts were measured; it is **not a complete NumPy scaling curve**, and no NumPy weak-scaling dataset is included in this snapshot.
+The sequential runtime is a single measured observation, while the NumPy runtimes are medians of five measurements. Job 43465 is retained as a separate experiment and is not pooled with job 43528. All ten NumPy outputs in job 43528 matched the sequential reference. This is a useful full-workload comparison, but only two worker counts were measured; it is **not a complete NumPy scaling curve**, and no NumPy weak-scaling dataset is included in this snapshot.
+
+### Direct overhead measurements (Slurm job 43584)
+
+Pool startup and shutdown were measured separately on node julia,
+with five repetitions at each worker count from 1 to 64.
+
+| Workers | Startup (ms) | Shutdown (ms) |
+|---:|---:|---:|
+| 1 | 2.157 | 1.309 |
+| 2 | 2.968 | 1.545 |
+| 4 | 3.669 | 1.802 |
+| 8 | 5.869 | 1.919 |
+| 16 | 9.826 | 2.395 |
+| 32 | 19.639 | 3.956 |
+| 64 | 39.765 | 6.894 |
+
+Data generation took a median of 0.086244 seconds per replication,
+equivalent to an estimated 207 seconds for 2,400 replications if
+performed sequentially. This estimate is based on samples of ten
+replications, repeated five times.
+
+Startup and shutdown alone cannot explain the observed scaling losses.
+Contention, scheduling overhead and memory pressure are possible causes,
+but their individual effects were not isolated.
+
+![Measured pool overhead](results/plots/overhead_pool_startup_shutdown.png)
+
+![Measured data-generation cost](results/plots/overhead_data_generation.png)
 
 ### Amdahl fits across the measured points
 
@@ -526,7 +554,7 @@ Nine agents are therefore the minimum for the stated constant-rate workload. The
 
 The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one allocated CPU and used 370 MB peak resident memory. User time was 1,336 seconds and CPU use was 99%, supporting the conclusion that this implementation is CPU-bound rather than I/O-bound. The node's starting load average was 104.7, so this single characterization run should not be treated as a clean cross-node timing baseline.
 
-## Current status (7 December 2026)
+## Current status (8 December 2026)
 
 - [x] Sequential M/M/c simulation and correctness reference.
 - [x] Process-pool, NumPy-batched, and Cython implementations.
@@ -542,9 +570,10 @@ The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one 
 - [x] Cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
 - [x] Small benchmark-wrapper validation: job 42289 completed successfully using a four-CPU override.
 - [ ] Collect a controlled NumPy strong-scaling curve at the full workload and a NumPy weak-scaling curve.
-- [ ] Collect directly measured process-pool startup/shutdown and data-generation overhead (the current overhead figure is derived from scaling runtimes).
-- [ ] Complete the two report sections not yet present (`David` and `Nadia`) and assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
-- [ ] Complete the remaining AI-use entries (`Leyre`, `David`, `Nadia`) and verify the Copilot co-author list against Git history.
+- [x] Directly measured process-pool startup/shutdown and data-generation overhead (job 43584).
+- [x] All six individual report sections are present.
+- [ ] Assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
+- [ ] Complete the remaining AI-use entries (`Leyre`, `David`) and verify the Copilot co-author list against Git history.
 - [ ] Run the fresh-clone reproducibility check on the cluster with Leyre.
 - [ ] Prepare the final presentation slides and check consistency with the report.
 

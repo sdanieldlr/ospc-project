@@ -1,10 +1,10 @@
 # Scaling results (Nadia)
 
-**Setup.** Numbers come from Slurm job 41989 (node julia, 64 CPUs = 32 physical cores, 5 repetitions, medians); every run matched the sequential result. Strong scaling: 2,400 replications of 300,000 calls. Weak scaling: 60 replications per worker. The same workload on one core took 647 to 1,339 s in different jobs, so we compare only within one job.
+**Setup.** Numbers come from Slurm job 41989 (node julia, 64 allocated Slurm CPUs, 5 repetitions, medians); every run matched the sequential result. Strong scaling: 2,400 replications of 300,000 calls. Weak scaling: 60 replications per worker. The same workload on one core took 647 to 1,339 s in different jobs, so we compare only within one job.
 
 **Scaling.** Strong scaling falls from 830 s (1 worker) to 60 s (32 workers): speedup 13.9, efficiency 43%. Efficiency is 99% at 2 workers, 86% at 4, 66% at 8 and 67% at 16. Weak scaling stays near 18 to 19 s up to 8 workers (94% efficiency), then reaches 24.5 s at 16 workers (75%) and 28.4 s at 32 (64%).
 
-**Hardware threads and memory (negative result).** A Slurm CPU is a hardware thread, so 64 CPUs are only 32 cores. At 64 workers two workers share each core, which should still give a small gain (Sergio's Cython version gains 28% from 32 to 64 workers). The pool instead gets slower: 74 s in strong scaling (efficiency 17%) and 115 s in weak scaling (16%). A sequential run peaks at 370 MB (David) and the 64-worker job's reported peak was 11 GB against 8 GB requested, so memory pressure is an untested candidate.
+**Hardware threads and memory (negative result).** The node reports two hardware threads per core, but the exact physical-core allocation was not recorded. Performance can still improve at higher worker counts (Sergio's Cython version gains 28% from 32 to 64 workers). The pool instead gets slower: 74 s in strong scaling (efficiency 17%) and 115 s in weak scaling (16%). A sequential run peaks at 370 MB (David) and job 41989 reported a batch-step MaxRSS of approximately 10.54 GiB against 8 GiB requested, so memory pressure is an untested candidate.
 
 **Overhead.** Pool start-up takes 2 ms with 1 worker, 20 ms with 32 and 40 ms with 64; shutdown takes 1 to 7 ms (job 43584). Generating the call data takes 0.086 s per replication, about 207 s for all 2,400, and runs in parallel inside each worker. The overhead derived from the scaling runs, T(p) - T(1)/p, reaches 61 s at 64 workers, so start-up does not explain the losses; contention is a possible cause, which we did not test.
 
