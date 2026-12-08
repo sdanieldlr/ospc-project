@@ -36,6 +36,8 @@ ChatGPT (OpenAI) was used to assist with the multiprocessing implementation, con
 
 ChatGPT also assisted with the supplementary full-workload NumPy benchmark. I executed Slurm job 43528, verified all ten measurements against the sequential reference, and corrected the CSV line endings before committing the results.
 
+ChatGPT also assisted with the final integration corrections. I separated NumPy measurements by Slurm job ID, corrected the overhead error-bar calculation, regenerated the analysis figures and summary tables, and corrected documentation inconsistencies. I rebuilt the Cython extension and verified that all 58 tests passed.
+
 ### Jason Zhao
 
 ChatGPT was used to help implement and explain Erlang C analytical metrics and tests, review and refine the Slurm benchmark and smoke-test scripts, troubleshoot Git and cluster workflows, inspect benchmark CSVs, improve the analysis pipeline, and draft project documentation and the report section. I reviewed the suggestions against the repository's existing interfaces and the team's common requirements, and corrected issues including legacy CSV detection, weak-scaling efficiency, exclusion of smoke/validation runs from performance summaries, and CSV line endings. I ran the project tests and analysis on the IE cluster; the recorded smoke job (42271) passed 58 tests and exercised the process-pool, NumPy, and Cython paths, and benchmark-wrapper validation job 42289 completed with exit code `0:0`. Full-scale NumPy/Cython runs and parameter-sweep/overhead experiments were not claimed as completed at the time of this entry.
@@ -52,7 +54,7 @@ git log --all --format='%h %s%n%b' --grep='Co-authored-by: GitHub Copilot'
 
 Add the verified short hash and subject for each matching commit. If no commits are returned, write: `No GitHub Copilot co-authored commits were found in the repository history checked.`
 
-- _Pending verification against the complete Git history._
+- No GitHub Copilot co-authored commits were found in the repository history checked.
 
 ---
 

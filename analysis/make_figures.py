@@ -139,6 +139,7 @@ def config_key(row: dict[str, Any], mode: str) -> tuple[Any, ...]:
     return (
         row["version"], mode, workload_size,
         row["n_calls_per_replication"], row["batch_size"], row["node"],
+        str(row.get("slurm_job_id") or "unrecorded"),
     )
 
 
@@ -154,7 +155,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
 
     out: list[dict[str, Any]] = []
     for key, times in sorted(groups.items(), key=lambda item: (str(item[0][0]), item[0][-1])):
-        version, _, workload_size, calls, batch_size, node, workers = key
+        version, _, workload_size, calls, batch_size, node, job_id, workers = key
         out.append({
             "version": version,
             "mode": mode,
@@ -163,6 +164,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
             "n_calls_per_replication": calls,
             "batch_size": "" if batch_size == -1 else batch_size,
             "node": node,
+            "slurm_job_id": job_id,
             "median_s": statistics.median(times),
             "min_s": min(times),
             "max_s": max(times),
@@ -176,7 +178,7 @@ def summarize(rows: list[dict[str, Any]], mode: str) -> list[dict[str, Any]]:
     series: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     for row in out:
         series[(row["version"], row["replications_or_per_worker"],
-                row["n_calls_per_replication"], row["batch_size"], row["node"])].append(row)
+                row["n_calls_per_replication"], row["batch_size"], row["node"], row["slurm_job_id"])].append(row)
     for points in series.values():
         baseline = next((p for p in points if p["workers"] == 1), None)
         if baseline is None:
@@ -209,7 +211,7 @@ def series_groups(rows: list[dict[str, Any]]) -> dict[tuple[Any, ...], list[dict
     groups: dict[tuple[Any, ...], list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         key = (row["version"], row["replications_or_per_worker"],
-               row["n_calls_per_replication"], row["batch_size"], row.get("node", "legacy/unrecorded"))
+               row["n_calls_per_replication"], row["batch_size"], row.get("node", "legacy/unrecorded"), row["slurm_job_id"])
         groups[key].append(row)
     for points in groups.values():
         points.sort(key=lambda point: point["workers"])
@@ -217,7 +219,7 @@ def series_groups(rows: list[dict[str, Any]]) -> dict[tuple[Any, ...], list[dict
 
 
 def series_label(key: tuple[Any, ...]) -> str:
-    version, replications, calls, batch, node = key
+    version, replications, calls, batch, node, job_id = key
     label = STYLE.get(version, {}).get("label", version)
     details = [f"rep={replications:g}", f"calls={calls:,}"]
     if batch not in ("", -1, None):
@@ -225,6 +227,8 @@ def series_label(key: tuple[Any, ...]) -> str:
     # Batch-size experiments were run on different nodes, so make that visible.
     if version == "numpy" and node != "legacy/unrecorded":
         details.append(f"node={node}")
+    if job_id != "unrecorded" and version == "numpy":
+        details.append(f"job={job_id}")
     return f"{label} (" + ", ".join(details) + ")"
 
 
@@ -286,7 +290,7 @@ def plot_speedup_efficiency(summaries: list[dict[str, Any]], mode: str) -> None:
     worker_ticks = sorted({p["workers"] for points in valid.values() for p in points})
     ax_speed.plot(worker_ticks, worker_ticks, "k--", alpha=0.5, label="Ideal")
     ax_eff.axhline(1.0, color="k", linestyle="--", alpha=0.5, label="Ideal")
-    ax_speed.set(title=f"{mode.title()} scaling: speedup", xlabel="Workers", ylabel="Speedup")
+    ax_speed.set(title=f"{mode.title()} scaling: speedup vs 1 worker", xlabel="Workers", ylabel="Speedup")
     ax_eff.set(title=f"{mode.title()} scaling: efficiency", xlabel="Workers", ylabel="Efficiency")
     for ax in (ax_speed, ax_eff):
         ax.set_xscale("log", base=2)
@@ -355,7 +359,7 @@ def plot_amdahl(summaries: list[dict[str, Any]]) -> None:
         ax.plot(dense_workers, curve, color=style.get("color"), alpha=0.8, linewidth=1.8,
                 label=f"{style.get('label', key[0])}: fit f={serial:.4f}")
         fit_rows.append({"version": key[0], "replications": key[1], "calls_per_replication": key[2],
-                         "batch_size": key[3], "node": key[4], "points_used": len(points),
+                         "batch_size": key[3], "node": key[4], "slurm_job_id": key[5], "points_used": len(points),
                          "serial_fraction": serial, "amdahl_max_speedup": 1.0 / serial if serial > 0 else math.inf,
                          "rmse": rmse})
         plotted = True
@@ -398,7 +402,7 @@ def plot_derived_parallel_overhead(summaries: list[dict[str, Any]]) -> None:
             ys.append(overhead)
             rows_out.append({"version": key[0], "workers": point["workers"],
                              "replications": key[1], "calls_per_replication": key[2],
-                             "batch_size": key[3], "node": key[4],
+                             "batch_size": key[3], "node": key[4], "slurm_job_id": key[5],
                              "parallel_overhead_seconds": overhead})
         if xs:
             ax.plot(xs, ys, marker=style.get("marker", "o"), color=style.get("color"),
@@ -450,7 +454,7 @@ def plot_measured_overhead() -> None:
             lows = [min(as_float(r.get(field), 0.0) for r in groups[x]) for x in xs]
             highs = [max(as_float(r.get(field), 0.0) for r in groups[x]) for x in xs]
             ax.errorbar(xs, medians, yerr=[[m-l for m,l in zip(medians,lows)],
-                                           [h-m for m,h in zip(highs,medians)]],
+                                           [h-m for m,h in zip(medians,highs)]],
                         marker=marker, capsize=3, label=label)
             for x, med, low, high in zip(xs, medians, lows, highs):
                 summary.append({"workers": x, "component": label,

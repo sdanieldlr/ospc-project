@@ -1,0 +1,2 @@
+n_calls_per_replication,n_replications,median_seconds_per_replication,min_seconds_per_replication,max_seconds_per_replication
+300000,2400,0.086244,0.086086,0.087524
