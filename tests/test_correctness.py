@@ -182,3 +182,65 @@ def test_parallel_versions_reject_non_positive_sizes(bad):
 
     with pytest.raises(ValueError):
         run_numpy(n_replications=bad)
+
+
+# ---------------------------------------------------------------------------
+# Cython equivalence + command-line tests (Leyre)
+# ---------------------------------------------------------------------------
+import json
+import subprocess
+import sys
+
+_CYTHON_PARAMS = dict(
+    n_replications=12,
+    n_calls=200,
+    n_agents=5,
+    arrival_rate=2.0,
+    service_time=180,
+    seed=123,
+    target_wait=30,
+)
+
+
+@pytest.mark.parametrize("workers,chunksize", [(1, None), (2, 1), (2, 5)])
+def test_cython_matches_sequential_reference(workers, chunksize):
+    pytest.importorskip("src.sim_cython", reason="build first: python setup.py build_ext --inplace")
+    from src.parallel_cython import run_cython
+
+    ref = _run_sequential_reference(**_CYTHON_PARAMS)
+    out = run_cython(workers=workers, chunksize=chunksize, **_CYTHON_PARAMS)
+    _assert_matches_reference(ref, out)
+
+
+@pytest.mark.parametrize(
+    "module, extra",
+    [
+        ("parallel_pool", ["--chunksize", "2"]),
+        ("parallel_numpy", ["--batch-size", "4"]),
+        ("parallel_cython", []),
+    ],
+)
+def test_command_line_runs_and_matches_reference(module, extra):
+    if module == "parallel_cython":
+        pytest.importorskip("src.sim_cython", reason="build first: python setup.py build_ext --inplace")
+
+    cmd = [
+        sys.executable, "-m", f"src.{module}",
+        "--workers", "2", "--replications", "6", "--calls", "300",
+        "--agents", "5", "--seed", "42", *extra,
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    assert proc.returncode == 0, proc.stderr
+
+    out = json.loads(proc.stdout)
+    for key in ("workers", "n_replications", "n_calls", "n_agents",
+                "answered_within_target", "service_level", "average_wait_sec"):
+        assert key in out
+    assert out["workers"] == 2 and out["n_replications"] == 6 and out["n_agents"] == 5
+
+    ref = _run_sequential_reference(
+        n_replications=6, n_calls=300, n_agents=5, arrival_rate=2.0,
+        service_time=180, seed=42, target_wait=30,
+    )
+    assert out["answered_within_target"] == ref["answered_within_target"]
+    assert math.isclose(out["average_wait_sec"], ref["average_wait_sec"], rel_tol=1e-9)

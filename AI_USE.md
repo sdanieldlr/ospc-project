@@ -16,7 +16,7 @@ Each member should complete the entry under their name with 3–5 sentences. Inc
 
 ### Leyre Agudo
 
-_To be completed by Leyre from her own PR notes._
+Claude (Anthropic) was used to explain the project, review my tests and validation script, and draft the missing pieces: the fast Erlang C pytest, the Cython and command-line equivalence tests, the importable validation helper in `runs/erlang_validation.py`, and my report section. I reviewed the generated code, fixed an import-path problem so that `python runs/erlang_validation.py` works from the project root, and stopped the script from overwriting my hand-written report. Correctness was validated with `python -m pytest -q` (68 tests passed on the cluster), and the validation results come from Slurm job 44031, completed with exit code 0:0.
 
 ### Sergio de los Reyes
 

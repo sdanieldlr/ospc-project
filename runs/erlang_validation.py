@@ -5,13 +5,17 @@ from __future__ import annotations
 import argparse
 import csv
 import math
+import sys
 from pathlib import Path
 
-from numpy.random import SeedSequence
+# Make "import src..." work when run as `python runs/erlang_validation.py`.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.data_gen import generate_call_data
-from src.metrics import erlang_c_service_level, find_minimum_agents_erlang_c
-from src.sim_core import simulate_call_center
+from numpy.random import SeedSequence  # noqa: E402
+
+from src.data_gen import generate_call_data  # noqa: E402
+from src.metrics import erlang_c_service_level, find_minimum_agents_erlang_c  # noqa: E402
+from src.sim_core import simulate_call_center  # noqa: E402
 
 
 AGENT_COUNTS = range(7, 13)
@@ -33,6 +37,11 @@ def parse_args():
     parser.add_argument(
         "--output", type=Path, default=Path("results/csv/erlang_validation.csv")
     )
+    parser.add_argument(
+        "--write-report",
+        action="store_true",
+        help="also (over)write report/sections/leyre.md with a generated draft",
+    )
     args = parser.parse_args()
 
     if args.replications != 20:
@@ -52,6 +61,26 @@ def mean_and_ci(values):
     sample_variance = sum((x - mean) ** 2 for x in values) / (n - 1)
     half_width = T_95_DF_19 * math.sqrt(sample_variance / n)
     return mean, max(0.0, mean - half_width), min(1.0, mean + half_width)
+
+
+def simulate_service_level(n_agents, calls, warmup, seeds, arrival_rate=2.0,
+                           service_time=180.0, target_wait=30.0):
+    """Return one post-warm-up service level per seed (one per replication)."""
+    levels = []
+    for seed in seeds:
+        data = generate_call_data(
+            n_calls=calls,
+            arrival_rate_per_minute=arrival_rate,
+            mean_service_time_seconds=service_time,
+            seed=seed,
+        )
+        _, records = simulate_call_center(
+            data, n_agents=n_agents, target_wait_sec=target_wait
+        )
+        measured = records[warmup:]
+        within = sum(r["answered_within_target"] for r in measured)
+        levels.append(within / len(measured))
+    return levels
 
 
 def write_report(args, rows, output_csv):
@@ -98,20 +127,10 @@ def main():
     summaries = []
 
     for n_agents in AGENT_COUNTS:
-        replication_levels = []
-        for seed in seeds:
-            calls = generate_call_data(
-                n_calls=args.calls,
-                arrival_rate_per_minute=args.arrival_rate,
-                mean_service_time_seconds=args.service_time,
-                seed=seed,
-            )
-            _, records = simulate_call_center(
-                calls, n_agents=n_agents, target_wait_sec=args.target_wait
-            )
-            measured = records[args.warmup :]
-            within_target = sum(record["answered_within_target"] for record in measured)
-            replication_levels.append(within_target / len(measured))
+        replication_levels = simulate_service_level(
+            n_agents, args.calls, args.warmup, seeds,
+            args.arrival_rate, args.service_time, args.target_wait,
+        )
 
         sim_mean, ci_low, ci_high = mean_and_ci(replication_levels)
         theoretical = erlang_c_service_level(
@@ -147,9 +166,10 @@ def main():
         writer.writeheader()
         writer.writerows(summaries)
 
-    write_report(args, summaries, args.output)
     print(f"Wrote validation CSV: {args.output}")
-    print("Wrote report section: report/sections/leyre.md")
+    if args.write_report:
+        write_report(args, summaries, args.output)
+        print("Wrote report section: report/sections/leyre.md")
 
 
 if __name__ == "__main__":
