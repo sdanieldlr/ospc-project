@@ -14,4 +14,6 @@ Very small chunks can introduce additional scheduling overhead, while larger chu
 
 A supplementary full-workload NumPy benchmark used batch size 512 with five measurements per worker count. Median runtimes were 39.86 seconds with one worker and 35.83 seconds with two, compared with a sequential reference of 660.11 seconds measured within the same job. The two-worker configuration achieved an 18.42x speedup, with all outputs matching the sequential reference.
 
-Cluster evidence: Slurm jobs 41972, 41985 and 43528.
+Full NumPy scaling subsequently covered 1–64 workers. Two workers achieved the best median of 33.76 seconds, giving 26.42x speedup against the same-job sequential reference. Weak-scaling efficiency fell to 2.09% at 64 workers. Fixed batch size limited concurrency.
+
+Cluster evidence: Slurm jobs 41972, 41985, 43528, 44028 and 44030.
