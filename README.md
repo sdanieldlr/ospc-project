@@ -496,29 +496,7 @@ A separate full-workload comparison (job 43528) used batch size 512, 2,400 repli
 | NumPy, 1 worker | 39.862 | 16.56× |
 | NumPy, 2 workers | 35.830 | 18.42× |
 
-The sequential runtime is a single measured observation, while the NumPy runtimes are medians of five measurements. Job 43465 is retained as a separate experiment and is not pooled with job 43528. All ten NumPy outputs in job 43528 matched the sequential reference. This earlier comparison is retained separately from the new full scaling experiments.
-
-### Full NumPy scaling (jobs 44028 and 44030)
-
-Both jobs used batch size 512, 64 allocated CPUs, 300,000 calls per replication and five repetitions per worker count. All 70 measurements matched their sequential references.
-
-| Workers | Strong median (s) | Weak median (s) |
-|---:|---:|---:|
-| 1 | 49.903 | 2.009 |
-| 2 | 33.757 | 2.818 |
-| 4 | 36.320 | 4.575 |
-| 8 | 34.847 | 7.746 |
-| 16 | 35.867 | 12.802 |
-| 32 | 35.827 | 43.810 |
-| 64 | 36.009 | 95.975 |
-
-Two workers achieved the best strong-scaling median of 33.757 s, giving 1.48x scaling relative to one NumPy worker and 26.42x speedup against the same-job sequential reference (891.940 s).
-
-Batch size 512 limits strong scaling to five independent batches. Weak-scaling efficiency falls to 2.09% at 64 workers. High shared-node load, GIL contention and memory bandwidth are possible additional limitations.
-
-Strong scaling ran on julia and weak scaling on fortran. Peak batch-step memory was 14.96 and 22.11 GiB, respectively.
-
-Reproduction script: `jobs/numpy_scaling.sbatch`.
+The sequential runtime is a single measured observation, while the NumPy runtimes are medians of five measurements. Job 43465 is retained as a separate experiment and is not pooled with job 43528. All ten NumPy outputs in job 43528 matched the sequential reference. This is a useful full-workload comparison, but only two worker counts were measured; it is **not a complete NumPy scaling curve**, and no NumPy weak-scaling dataset is included in this snapshot.
 
 ### Direct overhead measurements (Slurm job 43584)
 
@@ -557,9 +535,8 @@ but their individual effects were not isolated.
 | Archived process pool | 6 (1–32 workers) | 3.85% | 26.00× | 0.336 |
 | Process pool, job 41989 | 7 (1–64 workers) | 5.86% | 17.08× | 1.594 |
 | Cython, job 43255 | 7 (1–64 workers) | 2.14% | 46.67× | 0.698 |
-| NumPy, job 44028 | 7 (1–64 workers) | 67.94% | 1.47× | 0.118 |
 
-The job 41989 fit includes all seven observations, including the 64-worker slowdown. NumPy's batch-sweep series are not fitted: several measured speedups are below 1, while the basic Amdahl model cannot represent a slowdown caused by parallel overhead or contention. The earlier two-point NumPy comparisons are excluded from fitting. Job 44028 uses all seven worker counts. Its fitted serial fraction reflects limited batch concurrency and other scaling losses. These fitted serial fractions are descriptive parameters of the measured curves, not direct measurements of the code's literal serial fraction.
+The job 41989 fit includes all seven observations, including the 64-worker slowdown. NumPy's batch-sweep series are not fitted: several measured speedups are below 1, while the basic Amdahl model cannot represent a slowdown caused by parallel overhead or contention. The full-workload NumPy comparison has only two worker counts, so it is too sparse for a useful fit. These fitted serial fractions are descriptive parameters of the measured curves, not direct measurements of the code's literal serial fraction.
 
 ### Staffing search and Erlang C cross-check (Slurm job 43260)
 
@@ -577,7 +554,7 @@ Nine agents are therefore the minimum for the stated constant-rate workload. The
 
 The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one allocated CPU and used 370 MB peak resident memory. User time was 1,336 seconds and CPU use was 99%, supporting the conclusion that this implementation is CPU-bound rather than I/O-bound. The node's starting load average was 104.7, so this single characterization run should not be treated as a clean cross-node timing baseline.
 
-## Current status (9 December 2026)
+## Current status (8 December 2026)
 
 - [x] Sequential M/M/c simulation and correctness reference.
 - [x] Process-pool, NumPy-batched, and Cython implementations.
@@ -587,12 +564,12 @@ The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one 
 - [x] Additional process-pool strong- and weak-scaling results from job 41989 (1–64 workers).
 - [x] Cython strong- and weak-scaling results from jobs 43255 and 43256 (1–64 workers).
 - [x] NumPy batch-size sweep for four batch settings (8, 32, 128, 512), with cross-node comparability caveat.
-- [x] NumPy full-workload comparison at one and two workers (job 43528).
+- [x] NumPy full-workload comparison at one and two workers (job 43528); broader strong and weak scaling remains incomplete.
 - [x] Process-pool chunk-size sweep and separate worker diagnostics (jobs 41972 and 41985).
 - [x] Analysis figures and summary tables regenerated from the available CSVs.
 - [x] Cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
 - [x] Small benchmark-wrapper validation: job 42289 completed successfully using a four-CPU override.
-- [x] NumPy strong and weak scaling, 1–64 workers (jobs 44028 and 44030).
+- [ ] Collect a controlled NumPy strong-scaling curve at the full workload and a NumPy weak-scaling curve.
 - [x] Directly measured process-pool startup/shutdown and data-generation overhead (job 43584).
 - [x] All six individual report sections are present.
 - [ ] Assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).

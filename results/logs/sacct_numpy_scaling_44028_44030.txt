@@ -1,6 +1,0 @@
-JobID           JobName      State    Elapsed  AllocCPUS     ReqMem     MaxRSS ExitCode 
------------- ---------- ---------- ---------- ---------- ---------- ---------- -------- 
-44028        numpy-str+  COMPLETED   00:41:16         64        32G                 0:0 
-44028.batch       batch  COMPLETED   00:41:16         64             15686980K      0:0 
-44030        numpy-weak  COMPLETED   00:52:22         64        48G                 0:0 
-44030.batch       batch  COMPLETED   00:52:22         64             23183348K      0:0 
