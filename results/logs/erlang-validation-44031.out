@@ -1,0 +1,7 @@
+agents= 7  simulated=0.48120 95% CI=[0.47766, 0.48475]  Erlang C=0.48040
+agents= 8  simulated=0.74447 95% CI=[0.74247, 0.74648]  Erlang C=0.74421
+agents= 9  simulated=0.88121 95% CI=[0.87981, 0.88261]  Erlang C=0.88113
+agents=10  simulated=0.94810 95% CI=[0.94726, 0.94895]  Erlang C=0.94799
+agents=11  simulated=0.97850 95% CI=[0.97797, 0.97903]  Erlang C=0.97861
+agents=12  simulated=0.99168 95% CI=[0.99138, 0.99197]  Erlang C=0.99173
+Wrote validation CSV: results/csv/erlang_validation_cluster.csv
