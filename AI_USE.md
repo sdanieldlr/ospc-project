@@ -28,7 +28,7 @@ Claude (Anthropic) was used to write the upgraded benchmark script (`runs/benchm
 
 ### David Villegas
 
-_To be completed by David from his own PR notes._
+I used Claude (Anthropic) to write my code (`src/parallel_numpy.py`, `runs/profile_baseline.py`, `jobs/characterize.sbatch`), set up the cluster runs, draft my report section, and guide me through Git and Slurm. I went through all of it with Claude's explanations until I understood it, and double-checked it against the course slides where they covered the topic. I verified every result on the IE cluster: NumPy matches the process pool's results, and all my jobs (42735, 42758–42761, 43338, 43465–43466) reported 0 correctness warnings. After review, I replaced an estimated runtime with measured runs and used job 43528 as the main full-workload comparison.
 
 ### Harutyun Yeranyan
 
