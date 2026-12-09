@@ -16,7 +16,7 @@ Each member should complete the entry under their name with 3–5 sentences. Inc
 
 ### Leyre Agudo
 
-_To be completed by Leyre from her own PR notes._
+OpenAI ChatGPT was used to assist with the Erlang C analytical tests, process-pool and NumPy equivalence tests, the simulation-versus-Erlang C validation script, debugging and Git workflow. I reviewed the generated suggestions against the repository’s existing simulation interfaces and corrected issues including the module import path for running the validation script, the validation output format, and CSV line endings. I validated the implementation with python -m pytest -q, with all 39 tests passing, and completed the full validation using 20 replications, 200,000 calls per replication, and 10,000 warm-up calls discarded. The six simulated service-level estimates were compared with Erlang C values, and every analytical value fell inside its corresponding 95% replication confidence interval.
 
 ### Sergio de los Reyes
 
