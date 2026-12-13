@@ -50,7 +50,9 @@ ospc-project/
 ├── jobs/
 │   ├── benchmark.sbatch
 │   ├── characterize.sbatch
+│   ├── erlang_validation.sbatch
 │   ├── numpy_full_comparison.sbatch
+│   ├── numpy_scaling.sbatch
 │   ├── smoke.sbatch
 │   └── staffing.sbatch
 ├── report/
@@ -73,6 +75,7 @@ ospc-project/
 ├── tests/
 │   ├── test_correctness.py
 │   ├── test_cython.py
+│   ├── test_erlang_validation.py
 │   ├── test_leyre_equivalence.py
 │   └── test_metrics.py
 └── results/
@@ -89,7 +92,7 @@ The `results/` directory retains raw CSVs, logs, plots, and the one-off chunk-di
 
 ## Cluster setup (IE University)
 
-Run the following commands in a Linux terminal on the IE HPC cluster, from the directory in which you want to keep the repository. The reusable Slurm scripts expect a virtual environment at `~/venv`.
+Run the following commands in a Linux terminal on the IE HPC cluster, from the directory in which you want to keep the repository. The Slurm scripts use `~/venv` by default. Set `OSPC_VENV` to use a different virtual environment.
 
 ```bash
 git clone https://github.com/sdanieldlr/ospc-project.git
@@ -109,6 +112,27 @@ python setup.py build_ext --inplace
 ```
 
 If the repository is already cloned, update it with `git pull --ff-only origin main` from the `main` branch rather than cloning it again.
+
+## Fresh-clone reproducibility
+
+On 13 December 2026, Slurm job 45195 completed successfully
+on node fortran using four allocated CPUs and a newly created
+Python 3.11.4 virtual environment.
+
+- Cython extension compiled successfully.
+- All 68 tests passed.
+- Process pool, NumPy and Cython smoke runs completed.
+- Slurm exit code: 0:0.
+- Total job runtime: 7 seconds.
+
+The compiler emitted a non-fatal allocation-size warning.
+
+The dependency versions for this verification are recorded in
+`requirements-tested.txt`. These versions describe the final
+verification environment, not all historical benchmark environments.
+
+Logs: `results/logs/ospc-smoke-45195.out` and
+`results/logs/sacct_45195.txt`.
 
 ## Smoke test and correctness
 
@@ -197,15 +221,30 @@ sbatch jobs/benchmark.sbatch \
 
 ### NumPy strong and weak scaling
 
-Use the same workload definition and record the batch size:
+The recorded full-workload NumPy experiments used batch size 512,
+five repetitions per worker count, and separate Slurm jobs.
+
+Strong scaling (job 44028):
 
 ```bash
-sbatch jobs/benchmark.sbatch \
-  --version numpy --mode both \
+sbatch --job-name=numpy-strong --mem=32G jobs/numpy_scaling.sbatch \
+  --version numpy --mode strong \
   --workers 1 2 4 8 16 32 64 \
-  --replications 2400 --replications-per-worker 60 \
-  --calls 300000 --reps 5 --batch-size 32 --tag cluster
+  --replications 2400 --calls 300000 \
+  --reps 5 --batch-size 512 --seed 42 --tag full_scaling
 ```
+
+Weak scaling (job 44030):
+
+```bash
+sbatch --job-name=numpy-weak --mem=48G jobs/numpy_scaling.sbatch \
+  --version numpy --mode weak \
+  --workers 1 2 4 8 16 32 64 \
+  --replications-per-worker 60 --calls 300000 \
+  --reps 5 --batch-size 512 --seed 42 --tag full_scaling
+```
+
+Both jobs check every measured result against a sequential reference.
 
 ### Cython strong and weak scaling
 
@@ -259,7 +298,7 @@ done
 
 Each batch setting is written to its own CSV because the tag includes the batch size. Create `results/logs/` before submitting the job. The same allocation and fixed workload make this a fairer comparison, although the order of the four configurations can still interact with changing node load.
 
-For process-pool chunk-size measurements, use `results/chunk_sweep.sbatch`; `results/chunk_diagnostics.sbatch` reproduces the separate worker-diagnostics experiment and expects the recorded `results/csv/chunk_sweep_41972.csv` input. The chunk experiment scripts activate `~/ospc-venv`. Adjust the activation path if your environment is named `~/venv`. The tested chunk values were 1, 2, 5, 10, 18 (the original default), 19, and 75.
+For process-pool chunk-size measurements, use `results/chunk_sweep.sbatch`; `results/chunk_diagnostics.sbatch` reproduces the separate worker-diagnostics experiment and expects the recorded `results/csv/chunk_sweep_41972.csv` input. The chunk experiment scripts use `~/venv` by default and support the `OSPC_VENV` environment variable. The tested chunk values were 1, 2, 5, 10, 18 (the original default), 19, and 75.
 
 
 #### Recorded process-pool chunk-size sweep
@@ -577,7 +616,7 @@ Nine agents are therefore the minimum for the stated constant-rate workload. The
 
 The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one allocated CPU and used 370 MB peak resident memory. User time was 1,336 seconds and CPU use was 99%, supporting the conclusion that this implementation is CPU-bound rather than I/O-bound. The node's starting load average was 104.7, so this single characterization run should not be treated as a clean cross-node timing baseline.
 
-## Current status (9 December 2026)
+## Current status (13 December 2026)
 
 - [x] Sequential M/M/c simulation and correctness reference.
 - [x] Process-pool, NumPy-batched, and Cython implementations.
@@ -595,9 +634,11 @@ The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one 
 - [x] NumPy strong and weak scaling, 1–64 workers (jobs 44028 and 44030).
 - [x] Directly measured process-pool startup/shutdown and data-generation overhead (job 43584).
 - [x] All six individual report sections are present.
+- [x] Latest cluster test result reported by Leyre: 68 tests passed.
 - [ ] Assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
-- [ ] Complete the remaining AI-use entries (`Leyre`, `David`) and verify the Copilot co-author list against Git history.
-- [ ] Run the fresh-clone reproducibility check on the cluster with Leyre.
+- [x] All six individual AI-use entries are present.
+- [ ] Confirm the Copilot co-author list against Git history.
+- [x] Fresh-clone reproducibility check completed by Harutyun (job 45195): 68 tests passed and all three implementations executed successfully.
 - [ ] Prepare the final presentation slides and check consistency with the report.
 
 ## AI-use acknowledgement

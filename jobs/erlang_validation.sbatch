@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
 export OMP_NUM_THREADS=1
-source ~/venv/bin/activate
+source "${OSPC_VENV:-$HOME/venv}/bin/activate"
 
 python -m runs.erlang_validation \
     --replications 20 \

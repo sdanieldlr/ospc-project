@@ -1,0 +1,50 @@
+=== OSPC smoke test ===
+host: fortran  start: 2026-12-13T01:32:20+01:00
+cpus: 4
+--- Build Cython extension ---
+Compiling src/sim_cython.pyx because it changed.
+[1/1] Cythonizing src/sim_cython.pyx
+running build_ext
+building 'src.sim_cython' extension
+creating build
+creating build/temp.linux-x86_64-cpython-311
+creating build/temp.linux-x86_64-cpython-311/src
+x86_64-pc-linux-gnu-gcc -Wsign-compare -DNDEBUG -fPIC -I/home/pc06/ospc-final-check/.venv/include -I/cvmfs/software.eessi.io/versions/2023.06/compat/linux/x86_64/usr/include/python3.11 -c src/sim_cython.c -o build/temp.linux-x86_64-cpython-311/src/sim_cython.o -O3 -ffp-contract=off
+In function ‘__pyx_pf_3src_10sim_cython_2simulate’,
+    inlined from ‘__pyx_pw_3src_10sim_cython_3simulate’ at src/sim_cython.c:18607:13:
+src/sim_cython.c:18695:35: warning: argument 1 value ‘18446744073709551608’ exceeds maximum object size 9223372036854775807 [-Walloc-size-larger-than=]
+18695 |   __pyx_v_agent_free = ((double *)malloc((__pyx_v_c * (sizeof(double)))));
+      |                                   ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /cvmfs/software.eessi.io/versions/2023.06/compat/linux/x86_64/usr/include/python3.11/Python.h:23,
+                 from src/sim_cython.c:36:
+src/sim_cython.c: In function ‘__pyx_pw_3src_10sim_cython_3simulate’:
+/cvmfs/software.eessi.io/versions/2023.06/compat/linux/x86_64/usr/include/stdlib.h:553:14: note: in a call to allocation function ‘malloc’ declared here
+  553 | extern void *malloc (size_t __size) __THROW __attribute_malloc__
+      |              ^~~~~~
+creating build/lib.linux-x86_64-cpython-311
+creating build/lib.linux-x86_64-cpython-311/src
+x86_64-pc-linux-gnu-gcc -shared build/temp.linux-x86_64-cpython-311/src/sim_cython.o -L/cvmfs/software.eessi.io/versions/2023.06/compat/linux/x86_64/usr/lib64 -o build/lib.linux-x86_64-cpython-311/src/sim_cython.cpython-311-x86_64-linux-gnu.so
+copying build/lib.linux-x86_64-cpython-311/src/sim_cython.cpython-311-x86_64-linux-gnu.so -> src
+--- Run complete test suite ---
+....................................................................                                                                                                                        [100%]
+68 passed in 1.96s
+--- Smoke: process pool ---
+[pool strong] workers=  1 rep=1/1 time=0.026s
+[pool strong] workers=  1 median=0.026s
+[pool strong] workers=  4 rep=1/1 time=0.024s
+[pool strong] workers=  4 median=0.024s
+saved /home/pc06/ospc-final-check/results/csv/strong_pool_smoke_45195.csv
+--- Smoke: NumPy ---
+[numpy strong] workers=  1 rep=1/1 time=0.026s
+[numpy strong] workers=  1 median=0.026s
+[numpy strong] workers=  4 rep=1/1 time=0.045s
+[numpy strong] workers=  4 median=0.045s
+saved /home/pc06/ospc-final-check/results/csv/strong_numpy_smoke_45195.csv
+--- Smoke: Cython ---
+[cython strong] workers=  1 rep=1/1 time=0.004s
+[cython strong] workers=  1 median=0.004s
+[cython strong] workers=  4 rep=1/1 time=0.005s
+[cython strong] workers=  4 median=0.005s
+saved /home/pc06/ospc-final-check/results/csv/strong_cython_smoke_45195.csv
+=== Smoke test passed in 6s ===
+end: 2026-12-13T01:32:26+01:00

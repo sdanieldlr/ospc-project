@@ -15,7 +15,7 @@ export MKL_NUM_THREADS=1
 export NUMEXPR_NUM_THREADS=1
 
 cd "$SLURM_SUBMIT_DIR"
-source "$HOME/ospc-venv/bin/activate"
+source "${OSPC_VENV:-$HOME/venv}/bin/activate"
 
 echo "Commit: $(git rev-parse HEAD)"
 echo "Node: $(hostname)"

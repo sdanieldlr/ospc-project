@@ -12,12 +12,12 @@ set -euo pipefail
 : "${SLURM_SUBMIT_DIR:?Submit this job from the project root with sbatch}"
 cd "$SLURM_SUBMIT_DIR"
 
-if [[ ! -f "$HOME/venv/bin/activate" ]]; then
-    echo "ERROR: virtual environment not found at $HOME/venv."
+if [[ ! -f "${OSPC_VENV:-$HOME/venv}/bin/activate" ]]; then
+    echo "ERROR: virtual environment not found at ${OSPC_VENV:-$HOME/venv}."
     exit 1
 fi
 
-source "$HOME/venv/bin/activate"
+source "${OSPC_VENV:-$HOME/venv}/bin/activate"
 
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
