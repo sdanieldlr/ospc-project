@@ -10,7 +10,7 @@
 set -euo pipefail
 
 cd "$SLURM_SUBMIT_DIR"
-source "$HOME/ospc-venv/bin/activate"
+source "${OSPC_VENV:-$HOME/venv}/bin/activate"
 
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1

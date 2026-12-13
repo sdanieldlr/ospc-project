@@ -19,13 +19,13 @@ if [[ ! -d results/logs ]]; then
     exit 1
 fi
 
-if [[ ! -f "$HOME/venv/bin/activate" ]]; then
-    echo "ERROR: virtual environment not found at $HOME/venv."
+if [[ ! -f "${OSPC_VENV:-$HOME/venv}/bin/activate" ]]; then
+    echo "ERROR: virtual environment not found at ${OSPC_VENV:-$HOME/venv}."
     echo "Create it and install requirements as described in README.md."
     exit 1
 fi
 
-source "$HOME/venv/bin/activate"
+source "${OSPC_VENV:-$HOME/venv}/bin/activate"
 
 # Keep numerical libraries single-threaded; our code controls parallelism.
 export OMP_NUM_THREADS=1
