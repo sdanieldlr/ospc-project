@@ -8,7 +8,7 @@ This document records the generative-AI assistance used during the project. Each
 - The contributor remains responsible for understanding, reviewing, testing, and integrating submitted code and documentation.
 - Where AI-generated or AI-suggested code was used, describe the checks performed (for example, pytest, sequential-equivalence tests, or cluster execution) and any corrections made.
 - Do not claim that a test or benchmark passed unless there is a corresponding local test result, Slurm record, or other evidence.
-- GitHub Copilot co-authorship is listed only for commits that contain a verified `Co-authored-by: GitHub Copilot` trailer. Inline suggestions alone do not establish a co-authored commit.
+- GitHub Copilot co-authorship is listed only for commits that contain a verified `Co-authored-by: Copilot` trailer. Inline suggestions alone do not establish a co-authored commit.
 
 ## Individual summaries
 
@@ -20,7 +20,7 @@ Claude (Anthropic) was used to explain the project, review my tests and validati
 
 ### Sergio de los Reyes
 
-Claude Code (Anthropic) was used to write the Cython kernel (`src/sim_cython.pyx`), the build script (`setup.py`), the Cython runner (`src/parallel_cython.py`), its tests (`tests/test_cython.py`), the staffing search (`runs/staffing.py`) and its Slurm job (`jobs/staffing.sbatch`); it was also used to explain the code, guide the Git and Slurm workflow, interpret the benchmark results and draft my report section. I reviewed the generated code, added explanatory comments throughout, and corrected a comment that misstated the 30-second rule. A first cluster run used a workload (64 × 20,000 calls) that did not match the team's benchmarks and was too small to show scaling; it was identified and rerun with the team workload (2,400 × 300,000 calls). Correctness was validated with `python -m pytest -q` (exact match with the sequential reference and the process pool), and all reported measurements come from Slurm jobs 43255, 43256 and 43260, each completed with exit code `0:0`.
+Claude Code (Anthropic) was used to write the Cython kernel (`src/sim_cython.pyx`), the build script (`setup.py`), the Cython runner (`src/parallel_cython.py`), its tests (`tests/test_cython.py`), the staffing search (`runs/staffing.py`) and its Slurm job (`jobs/staffing.sbatch`); it was also used to explain the code, guide the Git and Slurm workflow, interpret the benchmark results and draft my report section. GitHub Copilot was used on 15 November to set up the repository's starter structure and to fix the first version of the sequential baseline, the call-data generation and the first regression tests; it is listed as co-author of commits `b9a4561`, `d3e24cc` and `51ea1d9`. I reviewed the generated code, added explanatory comments throughout, and corrected a comment that misstated the 30-second rule. A first cluster run used a workload (64 × 20,000 calls) that did not match the team's benchmarks and was too small to show scaling; it was identified and rerun with the team workload (2,400 × 300,000 calls). Correctness was validated with `python -m pytest -q` (exact match with the sequential reference and the process pool), and all reported measurements come from Slurm jobs 43255, 43256 and 43260, each completed with exit code `0:0`.
 
 ### Nadia Gherab
 
@@ -55,13 +55,17 @@ _If Claude, GitHub Copilot, or another assistant was also used by Jason, add it 
 Run the following command from the repository root and include only returned commits whose body contains the exact Copilot co-author trailer:
 
 ```bash
-git log --all --format='%h %s%n%b' --grep='Co-authored-by: GitHub Copilot'
+git log --all --format='%h %s%n%b' --grep='Co-authored-by: Copilot'
 ```
 
 Add the verified short hash and subject for each matching commit. If no commits are returned, write: `No GitHub Copilot co-authored commits were found in the repository history checked.`
 
-- No GitHub Copilot co-authored commits were found in the repository history checked.
+Correction (15 December 2026): an earlier version of this section searched for the wrong trailer text and stated that no Copilot co-authored commits were found. The following commits, all by Sergio de los Reyes on 15 November 2026, carry a `Co-authored-by: Copilot` trailer:
+
+- `b9a4561` Add project starter structure
+- `d3e24cc` Fix baseline simulation and data workflow
+- `51ea1d9` Merge remote project history
 
 ---
 
-_Last updated: 13 December 2026. All six individual AI-use entries are present._
+_Last updated: 15 December 2026. All six individual AI-use entries are present._
