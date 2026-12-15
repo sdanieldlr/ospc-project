@@ -616,30 +616,6 @@ Nine agents are therefore the minimum for the stated constant-rate workload. The
 
 The full sequential workload (2,400 × 300,000 calls) took 1,339 seconds on one allocated CPU and used 370 MB peak resident memory. User time was 1,336 seconds and CPU use was 99%, supporting the conclusion that this implementation is CPU-bound rather than I/O-bound. The node's starting load average was 104.7, so this single characterization run should not be treated as a clean cross-node timing baseline.
 
-## Current status (13 December 2026)
-
-- [x] Sequential M/M/c simulation and correctness reference.
-- [x] Process-pool, NumPy-batched, and Cython implementations.
-- [x] Automated correctness/equivalence tests, including Cython and Erlang C checks.
-- [x] Erlang C analytical validation and simulation-based staffing search (nine agents meet the 80% target; eight do not).
-- [x] Archived process-pool strong- and weak-scaling dataset (1–32 workers).
-- [x] Additional process-pool strong- and weak-scaling results from job 41989 (1–64 workers).
-- [x] Cython strong- and weak-scaling results from jobs 43255 and 43256 (1–64 workers).
-- [x] NumPy batch-size sweep for four batch settings (8, 32, 128, 512), with cross-node comparability caveat.
-- [x] NumPy full-workload comparison at one and two workers (job 43528).
-- [x] Process-pool chunk-size sweep and separate worker diagnostics (jobs 41972 and 41985).
-- [x] Analysis figures and summary tables regenerated from the available CSVs.
-- [x] Cluster validation: job 42271 completed, 58 tests passed, and all three parallel smoke runs executed.
-- [x] Small benchmark-wrapper validation: job 42289 completed successfully using a four-CPU override.
-- [x] NumPy strong and weak scaling, 1–64 workers (jobs 44028 and 44030).
-- [x] Directly measured process-pool startup/shutdown and data-generation overhead (job 43584).
-- [x] All six individual report sections are present.
-- [x] Latest cluster test result reported by Leyre: 68 tests passed.
-- [ ] Assemble the final report PDF (maximum 1,500 words, excluding tables, plots, and references).
-- [x] All six individual AI-use entries are present.
-- [ ] Confirm the Copilot co-author list against Git history.
-- [x] Fresh-clone reproducibility check completed by Harutyun (job 45195): 68 tests passed and all three implementations executed successfully.
-- [ ] Prepare the final presentation slides and check consistency with the report.
 
 ## AI-use acknowledgement
 
