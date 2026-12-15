@@ -1,0 +1,4 @@
+JobID                     JobName      User      State ExitCode    Elapsed  AllocCPUS        NodeList 
+------------ -------------------- --------- ---------- -------- ---------- ---------- --------------- 
+44031           erlang-validation      pc45  COMPLETED      0:0   00:00:35         64           julia 
+44031.batch                 batch            COMPLETED      0:0   00:00:35         64           julia 

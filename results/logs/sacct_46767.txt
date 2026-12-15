@@ -1,0 +1,4 @@
+JobID                     JobName      State ExitCode    Elapsed  AllocCPUS        NodeList     MaxRSS 
+------------ -------------------- ---------- -------- ---------- ---------- --------------- ---------- 
+46767           erlang-validation  COMPLETED      0:0   00:00:39          2           julia            
+46767.batch                 batch  COMPLETED      0:0   00:00:39          2           julia    226828K 

@@ -42,6 +42,8 @@ ChatGPT also assisted with the full NumPy scaling script and results interpretat
 
 ChatGPT also assisted with the final environment configuration and reproducibility documentation. I created a fresh clone and virtual environment, recorded dependency versions, and executed Slurm job 45195, which passed all 68 tests and completed smoke runs for all three implementations.
 
+ChatGPT also assisted with the supplementary Erlang C validation run. I reproduced the existing validation experiment in Slurm job 46767, confirmed successful completion and verified that all numerical results matched the original CSV exactly. I archived the new execution log and Slurm accounting records for jobs 44031 and 46767 without changing the original validation results.
+
 ### Jason Zhao
 
 ChatGPT was used to help implement and explain Erlang C analytical metrics and tests, review and refine the Slurm benchmark and smoke-test scripts, troubleshoot Git and cluster workflows, inspect benchmark CSVs, improve the analysis pipeline, and draft project documentation and the report section. I reviewed the suggestions against the repository's existing interfaces and the team's common requirements, and corrected issues including legacy CSV detection, weak-scaling efficiency, exclusion of smoke/validation runs from performance summaries, and CSV line endings. I ran the project tests and analysis on the IE cluster; the recorded smoke job (42271) passed 58 tests and exercised the process-pool, NumPy, and Cython paths, and benchmark-wrapper validation job 42289 completed with exit code `0:0`. Full-scale NumPy/Cython runs and parameter-sweep/overhead experiments were not claimed as completed at the time of this entry.
